@@ -1,0 +1,60 @@
+name: macOS
+
+# GitHub often has no free macOS runner. This runs by hand, before a release or to test a
+# branch, and gives up after 3 minutes in the queue:
+#   gh workflow run macos.yml --ref BRANCH
+# "Cancelled" means that no runner was available, and "failure" that a check failed.
+on:
+  workflow_dispatch:
+  pull_request:
+    paths: [.github/workflows/macos.yml]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: macos-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  macos:
+    name: macOS
+    runs-on: macos-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version: stable
+      - uses: hashicorp/setup-terraform@v4
+        with:
+          terraform_version: 1.17.3
+          terraform_wrapper: false
+      - run: make check
+      - run: make integration
+
+  # timeout-minutes only counts after a job starts, so another job has to watch the queue.
+  queue:
+    name: Queue limit
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: write # to cancel this run
+    steps:
+      - name: Cancel if macOS does not start in 3 minutes
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RUN: ${{ github.run_id }}
+          ATTEMPT: ${{ github.run_attempt }}
+        run: |
+          for _ in {1..18}; do
+            status=$(gh api "repos/$GH_REPO/actions/runs/$RUN/attempts/$ATTEMPT/jobs" \
+              --jq '.jobs[] | select(.name == "macOS") | .status') || status=unknown
+            case "$status" in
+              in_progress | completed) echo "macOS started"; exit 0 ;;
+            esac
+            sleep 10
+          done
+          echo "::warning title=macOS not tested::No runner was available in 3 minutes."
+          gh run cancel "$RUN"
