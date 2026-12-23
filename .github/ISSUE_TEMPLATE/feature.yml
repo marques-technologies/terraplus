@@ -1,0 +1,15 @@
+name: Idea
+description: Something new or a change in behavior
+labels: [enhancement]
+body:
+  - type: textarea
+    id: task
+    attributes:
+      label: What you were trying to do
+      description: The Terraform task, and what you had to look up elsewhere.
+    validations:
+      required: true
+  - type: textarea
+    id: done
+    attributes:
+      label: How we would know it works

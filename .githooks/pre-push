@@ -1,0 +1,31 @@
+#!/bin/sh
+# Enabled by `make setup` (git config core.hooksPath .githooks).
+# Blocks the two pushes that can damage shared history: pushing straight to main, and force pushes.
+# The repository owner can bypass once with: TERRAPLUS_ALLOW_MAIN_PUSH=1 git push ...
+
+zero=0000000000000000000000000000000000000000
+
+while read -r local_ref local_sha remote_ref remote_sha; do
+	if [ "$remote_ref" = "refs/heads/main" ] && [ "${TERRAPLUS_ALLOW_MAIN_PUSH:-}" != "1" ]; then
+		echo "pre-push: pushes to main are blocked. Push a branch and open a Pull Request instead." >&2
+		exit 1
+	fi
+
+	# Deleting a remote branch.
+	if [ "$local_sha" = "$zero" ]; then
+		continue
+	fi
+
+	# A new remote branch can't be a force push.
+	if [ "$remote_sha" = "$zero" ]; then
+		continue
+	fi
+
+	# If the remote tip isn't an ancestor of what we push, this push rewrites history.
+	if git cat-file -e "$remote_sha" 2>/dev/null && ! git merge-base --is-ancestor "$remote_sha" "$local_sha"; then
+		echo "pre-push: $remote_ref would lose commits (force push). Pull/merge instead of rewriting history." >&2
+		exit 1
+	fi
+done
+
+exit 0
