@@ -9,9 +9,11 @@ on:
 permissions:
   contents: read
 
+# A new push replaces the previous run, except one started by hand, because macOS can wait
+# a long time for a runner.
 concurrency:
-  group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  group: ci-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name != 'workflow_dispatch' }}
 
 jobs:
   check:
@@ -28,9 +30,9 @@ jobs:
 
   macos:
     name: macOS
-    # GitHub often has no free macOS runner, so pull requests do not wait for one.
-    # To test a branch: gh workflow run ci.yml --ref BRANCH
-    if: github.event_name != 'pull_request'
+    # GitHub often has no free macOS runner, so this only runs by hand, and before every
+    # release: gh workflow run ci.yml --ref BRANCH
+    if: github.event_name == 'workflow_dispatch'
     runs-on: macos-latest
     timeout-minutes: 15
     steps:
