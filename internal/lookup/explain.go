@@ -1,4 +1,4 @@
-package cli
+package lookup
 
 import (
 	"fmt"
@@ -14,6 +14,29 @@ import (
 	"github.com/terra-plus/terraplus/internal/schema"
 	"github.com/terra-plus/terraplus/internal/text"
 )
+
+// Explain prints the fields of a type, or of the blocks at path inside it. Without data,
+// it prefers the resource and falls back to the data source. It reports whether a data
+// source with the same name was left out.
+func Explain(w io.Writer, ix *schema.Index, typ, path string, data bool) (bool, error) {
+	kind, other := schema.Managed, schema.Data
+	if data {
+		kind, other = other, kind
+	}
+	found, others := ix.Find(typ, kind), ix.Find(typ, other)
+	if len(found) == 0 && !data {
+		found, others = others, nil // the type only exists as a data source
+	}
+	if len(found) == 0 {
+		return false, exit.Usagef("%s does not exist as a %s in this module's providers. Try terraplus search.", typ, kind)
+	}
+	for _, e := range found {
+		if err := explain(w, e, path); err != nil {
+			return false, err
+		}
+	}
+	return len(others) > 0 && !data, nil
+}
 
 // explain prints a block and opens one level of nested blocks. Deeper ones stay
 // reachable by path, so they do not bury the decisions that matter.
@@ -34,7 +57,7 @@ func explain(w io.Writer, e schema.Entry, path string) error {
 	if path != "" {
 		title += " › " + path
 	}
-	fmt.Fprintf(w, "%s\n%s · %s %s\n", title, e.Kind, shortSource(e.Source), e.Version)
+	fmt.Fprintf(w, "%s\n%s · %s %s\n", title, e.Kind, module.ShortSource(e.Source), e.Version)
 	if e.Block.Deprecated {
 		fmt.Fprintln(w, "DEPRECATED by the provider")
 	}

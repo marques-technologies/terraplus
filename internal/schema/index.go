@@ -46,6 +46,10 @@ func Load(ctx context.Context, dir string, run Runner) (*Index, error) {
 	if err != nil {
 		return nil, err
 	}
+	return load(ctx, dir, lock, run)
+}
+
+func load(ctx context.Context, dir string, lock *Lock, run Runner) (*Index, error) {
 	raw, err := run(ctx, dir, lock)
 	if err != nil {
 		return nil, err

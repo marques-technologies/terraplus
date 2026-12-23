@@ -11,10 +11,10 @@ import (
 	"runtime/debug"
 	"strings"
 	"syscall"
-	"text/tabwriter"
 
 	"github.com/spf13/cobra"
 	"github.com/terra-plus/terraplus/internal/exit"
+	"github.com/terra-plus/terraplus/internal/lookup"
 	"github.com/terra-plus/terraplus/internal/registry"
 	"github.com/terra-plus/terraplus/internal/schema"
 	"github.com/terra-plus/terraplus/internal/terraform"
@@ -25,6 +25,7 @@ import (
 )
 
 type app struct {
+	in       io.ReadCloser // only mcp reads it directly
 	out, err io.Writer
 	run      schema.Runner
 	wizard   wizard.New // terminal, output and schema are filled in by the command
@@ -37,6 +38,7 @@ func Main(args []string, stdin *os.File, stdout, stderr io.Writer) int {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM, syscall.SIGHUP)
 	defer stop()
 	a := &app{
+		in:  stdin,
 		out: stdout,
 		err: stderr,
 		run: schema.Terraform,
@@ -88,7 +90,7 @@ installed in .terraform: use it in directories you trust.`,
 		CompletionOptions: cobra.CompletionOptions{HiddenDefaultCmd: true},
 	}
 	root.PersistentFlags().StringVar(&a.dir, "chdir", ".", "module directory")
-	root.AddCommand(a.search(), a.explain(), a.add(), a.new())
+	root.AddCommand(a.search(), a.explain(), a.add(), a.new(), a.mcp())
 	return root
 }
 
@@ -108,16 +110,7 @@ func (a *app) search() *cobra.Command {
 				fmt.Fprintf(a.err, "No type contains %q in this module's providers.\n", args[0])
 				return nil
 			}
-			w := tabwriter.NewWriter(a.out, 0, 0, 2, ' ', 0)
-			fmt.Fprintln(w, "TYPE\tKIND\tPROVIDER\tVERSION\tNOTE")
-			for _, e := range hits {
-				note := ""
-				if e.Block.Deprecated {
-					note = "deprecated"
-				}
-				fmt.Fprintf(w, "%s\t%s\t%s\t%s\t%s\n", e.Type, e.Kind, shortSource(e.Source), e.Version, note)
-			}
-			return w.Flush()
+			return lookup.Table(a.out, hits)
 		},
 	}
 }
@@ -141,27 +134,15 @@ func (a *app) explain() *cobra.Command {
 			if err != nil {
 				return err
 			}
-			kind, other := schema.Managed, schema.Data
-			if data {
-				kind, other = other, kind
-			}
-			found, others := ix.Find(args[0], kind), ix.Find(args[0], other)
-			if len(found) == 0 && !data {
-				found, others = others, nil // the type only exists as a data source
-			}
-			if len(found) == 0 {
-				return exit.Usagef("%s does not exist as a %s in this module's providers. Try terraplus search.", args[0], kind)
-			}
 			path := ""
 			if len(args) == 2 {
 				path = args[1]
 			}
-			for _, e := range found {
-				if err := explain(a.out, e, path); err != nil {
-					return err
-				}
+			more, err := lookup.Explain(a.out, ix, args[0], path, data)
+			if err != nil {
+				return err
 			}
-			if len(others) > 0 && !data {
+			if more {
 				fmt.Fprintf(a.out, "\nAlso available as a data source, to read an object that already exists:\n  terraplus explain --data %s\n", args[0])
 			}
 			return nil

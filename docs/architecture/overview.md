@@ -1,7 +1,9 @@
 # Architecture
 
 ```text
-cmd/terraplus → cli ─┬→ wizard → ui          questions in the terminal
+cmd/terraplus → cli ─┬→ mcp ──→ lookup → schema   the same lookups for coding agents
+                     ├→ lookup               search and explain
+                     ├→ wizard → ui          questions in the terminal
                      │     ├───→ registry    provider names and versions
                      │     └───→ scaffold    first files of a module
                      └→ proposal ─┬→ module  declarations and references in the module
@@ -13,11 +15,13 @@ cmd/terraplus → cli ─┬→ wizard → ui          questions in the terminal
 | Package (`internal/`) | Responsibility |
 | --- | --- |
 | `cli` | Commands, output and exit codes |
+| `lookup` | Prints types and their fields, for `search` and `explain` in the terminal and over MCP |
+| `mcp` | Read-only MCP server for one module, on standard input and output |
 | `wizard` | Which questions to ask, for `new` and for the resource forms that `add` shares |
 | `ui` | Lists with search and forms. `uitest` answers from a script, for tests |
 | `proposal` | Joins the others and applies the conflict rules. Shared by any future interface |
 | `module` | Reads the top-level `.tf` files, checks providers and references, picks the destination file |
-| `schema` | Reads `.terraform.lock.hcl`, gets the provider schema, searches it |
+| `schema` | Reads `.terraform.lock.hcl`, gets the provider schema, searches it, keeps it in memory for `mcp` |
 | `build` | Turns settings such as `tags.Env=dev` into HCL for any schema block, and lists what is missing |
 | `recipe` | The generic recipe for any resource and the reviewed Kubernetes ones |
 | `scaffold` | Files and destination rules of `new` |

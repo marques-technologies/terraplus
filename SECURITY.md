@@ -24,7 +24,7 @@ Fixes go to the latest version.
 
 ## What it runs
 
-- `terraform providers schema`, in a temporary directory, for `add`, `search` and `explain`.
+- `terraform providers schema`, in a temporary directory, for `add`, `search`, `explain` and `mcp`.
 - `terraform init` and `terraform validate`, in a temporary directory, for the guided `new`. `init` runs only after you
   agree, and downloads the providers you chose.
 - Never `terraform plan` or `terraform apply`.
@@ -38,6 +38,9 @@ the lock file, but the lock file comes from the module too. **Use terraplus only
 
 - The guided `new` reads provider names and versions from registry.terraform.io. The requests carry the name of the
   provider you chose and nothing about your module.
+- `terraplus mcp` answers the agent that started it, on standard input and output, and opens no network connection. It
+  sends what the provider schema says and error messages, which can name files of the module. Your agent may pass that on
+  to its model.
 - There is no telemetry.
 
 ## Verify a download

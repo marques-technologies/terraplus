@@ -70,6 +70,7 @@ Both ask what they need and show every file before you confirm.
 | `add [TYPE]` | Adds a resource of any installed provider to a module |
 | `search FRAGMENT` | Finds resources and data sources by type |
 | `explain TYPE [PATH]` | Shows the fields of a resource, required ones first |
+| `mcp` | Gives a coding agent `search` and `explain` for a module, [over MCP](docs/usage.md#coding-agents) |
 
 They also run without questions, in scripts and CI:
 

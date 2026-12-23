@@ -458,3 +458,6 @@ func isOverride(name string) bool {
 	base := strings.TrimSuffix(name, ".tf")
 	return base == "override" || strings.HasSuffix(base, "_override")
 }
+
+// ShortSource drops the default registry from a provider address.
+func ShortSource(s string) string { return strings.TrimPrefix(s, Registry) }
