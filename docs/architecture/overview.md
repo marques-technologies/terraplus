@@ -1,7 +1,8 @@
 # Architecture
 
 ```text
-cmd/terraplus → cli ─┬→ mcp ──→ lookup → schema   the same lookups for coding agents
+cmd/terraplus → cli ─┬→ mcp ─┬→ lookup → schema  the same lookups for coding agents
+                     │       └→ proposal         and the preview of add
                      ├→ lookup               search and explain
                      ├→ wizard → ui          questions in the terminal
                      │     ├───→ registry    provider names and versions

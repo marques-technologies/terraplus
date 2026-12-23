@@ -12,10 +12,10 @@ import (
 func (a *app) mcp() *cobra.Command {
 	return &cobra.Command{
 		Use:   "mcp",
-		Short: "Let a coding agent look up this module's providers, over MCP",
+		Short: "Let a coding agent look up providers and preview resources, over MCP",
 		Long: `Run a Model Context Protocol server on standard input and output, for a coding agent
-to start. It offers search and explain for the module in --chdir, and no other
-directory. It never writes files.`,
+to start. It offers search, explain and a preview of add for the module in --chdir,
+and no other directory. It never writes files.`,
 		Example: "  terraplus mcp --chdir infra",
 		Args: func(_ *cobra.Command, args []string) error {
 			if len(args) > 0 {

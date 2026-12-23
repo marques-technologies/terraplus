@@ -74,7 +74,7 @@ func TestMCPTools(t *testing.T) {
 			t.Errorf("%s is not marked as read-only", tool.Name)
 		}
 	}
-	if got := strings.Join(names, ","); got != "explain,search" {
+	if got := strings.Join(names, ","); got != "explain,preview_add,search" {
 		t.Errorf("tools = %s", got)
 	}
 }
@@ -168,4 +168,71 @@ func TestMCPLoadsSchemaOncePerLock(t *testing.T) {
 
 func TestMCPArguments(t *testing.T) {
 	run(t, testutil.Module(t, nil), nil, "mcp", "infra").expect(t, exit.Usage, "--chdir")
+}
+
+// preview_add must decide the same as add: same text when it works, same refusal when
+// it does not. connect checks that no file changed.
+func TestMCPPreviewMatchesAdd(t *testing.T) {
+	taken := maps.Clone(testutil.Cloud)
+	taken["security_group.tf"] = "# mine\n"
+	broken := maps.Clone(testutil.Cloud)
+	broken["bad.tf"] = "resource {"
+	for _, tt := range []struct {
+		name       string
+		files      testutil.Files
+		typ, label string
+		set, expr  []string
+		out        string
+		code       int
+		want       string
+	}{
+		{"blocks and references", testutil.Cloud, "aws_security_group", "web", []string{"tags.Team=web"}, []string{"vpc_id=aws_vpc.main.id"}, "", exit.OK, "Preview of security_group.tf"},
+		{"nested attributes", testutil.Cloud, "cloudflare_ruleset", "r", []string{"kind=zone", "name=n", "phase=ddos_l7", "rules[0].action=block", "rules[0].expression=a"}, nil, "", exit.OK, `no provider "cloudflare" block`},
+		{"recipe type from the schema", nil, "kubernetes_namespace_v1", "app", []string{"metadata.name=x"}, nil, "", exit.OK, "Preview of main.tf"},
+		{"other file", testutil.Cloud, "aws_security_group", "web", nil, nil, "team.tf", exit.OK, "Preview of team.tf"},
+		{"file is taken", taken, "aws_security_group", "web", nil, nil, "", exit.OK, "--out security_group_web.tf"},
+		{"already declared", testutil.Cloud, "aws_vpc", "main", []string{"cidr_block=10.0.0.0/16"}, nil, "", exit.OK, "No change needed"},
+		{"conflict", testutil.Cloud, "aws_vpc", "main", []string{"cidr_block=10.1.0.0/16"}, nil, "", exit.Conflict, "network.tf:1"},
+		{"out is taken", taken, "aws_security_group", "web", nil, nil, "security_group.tf", exit.Conflict, "already exists"},
+		{"out in another directory", testutil.Cloud, "aws_security_group", "web", nil, nil, "../x.tf", exit.Usage, "without directories"},
+		{"sensitive value", testutil.Cloud, "aws_db_instance", "db", []string{"password=hunter2"}, nil, "", exit.Usage, "is sensitive"},
+		{"undeclared reference", testutil.Cloud, "aws_security_group", "web", nil, []string{"vpc_id=aws_vpc.nope.id"}, "", exit.Usage, "can be used: main"},
+		{"expression with another argument", testutil.Cloud, "aws_security_group", "web", nil, []string{"name=\"a\"\nvpc_id = \"b\""}, "", exit.Usage, "not a valid expression"},
+		{"missing fields", testutil.Cloud, "aws_lambda_function", "f", nil, nil, "", exit.Usage, "function_name, role"},
+		{"bad label", testutil.Cloud, "aws_vpc", "1x", nil, nil, "", exit.Usage, "invalid label"},
+		{"bad setting", testutil.Cloud, "aws_vpc", "x", []string{"novalue"}, nil, "", exit.Usage, "FIELD=VALUE"},
+		{"broken module", broken, "aws_vpc", "x", nil, nil, "", exit.Failure, "bad.tf:1"},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			dir := testutil.Module(t, tt.files)
+			args := []string{"add", tt.typ, "--label", tt.label}
+			for _, v := range tt.set {
+				args = append(args, "--set", v)
+			}
+			for _, v := range tt.expr {
+				args = append(args, "--expr", v)
+			}
+			if tt.out != "" {
+				args = append(args, "--out", tt.out)
+			}
+			cli := run(t, dir, nil, args...)
+			cli.expect(t, tt.code, tt.want)
+
+			got, isError := call(t, connect(t, dir, testutil.Runner), "preview_add",
+				map[string]any{"type": tt.typ, "label": tt.label, "set": tt.set, "expr": tt.expr, "out": tt.out})
+			want := cli.out
+			if tt.code != exit.OK {
+				want = strings.TrimSuffix(strings.TrimPrefix(cli.stderr, "error: "), "\n")
+			}
+			// Only a preview that --write would create says how to create it.
+			hint := " The user can create the file with terraplus add, the same arguments and --write."
+			if strings.Contains(got, hint) != strings.Contains(want, "(new file, not written)") {
+				t.Errorf("hint about --write:\n%s", got)
+			}
+			got = strings.Replace(got, hint, "", 1)
+			if isError != (tt.code != exit.OK) || got != want {
+				t.Errorf("error = %v\nmcp:\n%s\ncli:\n%s", isError, got, want)
+			}
+		})
+	}
 }

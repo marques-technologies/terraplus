@@ -29,9 +29,9 @@ The scope comes from the [specification](docs/product/spec.md).
 
 ## Next
 
-- [ ] MCP server with the same rules as the CLI
+- [x] MCP server with the same rules as the CLI
   - [x] `search` and `explain`
-  - [ ] Preview of a new resource
+  - [x] Preview of a new resource, without writing it
 - [ ] Data sources, `count`, `for_each`
 - [ ] Schema cache, for large providers such as `hashicorp/aws`
 

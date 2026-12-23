@@ -60,7 +60,7 @@ These types also have a guided recipe with fewer choices:
 			} else {
 				typ = args[0]
 			}
-			t, err := proposal.Open(cmd.Context(), a.dir, typ, a.run)
+			t, err := proposal.Open(cmd.Context(), a.dir, typ, (&schema.Cache{Dir: a.dir, Run: a.run}).Load)
 			if err != nil {
 				return err
 			}
@@ -72,7 +72,7 @@ These types also have a guided recipe with fewer choices:
 			if err != nil {
 				return err
 			}
-			a.preview(p, create)
+			p.Print(a.out, create)
 			if p.Existing != nil {
 				return nil
 			}
@@ -179,19 +179,11 @@ func (a *app) resource(cmd *cobra.Command, t *proposal.Target, flags addFlags) (
 		return nil, false, exit.Usagef("--%s does not apply to %s here. Give its fields with --set and --expr. To see them: terraplus explain %s",
 			strings.Join(names, ", --"), typ, typ)
 	}
-	g := recipe.Generic{Resource: typ, Label: given["label"]}
-	for _, list := range []struct {
-		values []string
-		expr   bool
-	}{{flags.set, false}, {flags.expr, true}} {
-		for _, v := range list.values {
-			s, err := build.Parse(v, list.expr)
-			if err != nil {
-				return nil, false, err
-			}
-			g.Settings = append(g.Settings, s)
-		}
+	settings, err := build.ParseAll(flags.set, flags.expr)
+	if err != nil {
+		return nil, false, err
 	}
+	g := recipe.Generic{Resource: typ, Label: given["label"], Settings: settings}
 	if labeled {
 		if err := recipe.CheckLabel(g.Label); err != nil {
 			return nil, false, err
@@ -209,31 +201,4 @@ func (a *app) resource(cmd *cobra.Command, t *proposal.Target, flags addFlags) (
 	}
 	g, err = forms.Generic(cmd.Context(), t.Entry, g)
 	return g, true, err
-}
-
-func (a *app) preview(p *proposal.Proposal, create bool) {
-	w := a.out
-	if p.Existing != nil {
-		fmt.Fprintf(w, "%s is already declared at %s with the same content. No change needed.\n", p.Address, p.Existing)
-		return
-	}
-	switch {
-	case p.Destination.Occupied:
-		hint := "use --out name.tf"
-		if p.Alternative != "" {
-			hint = "use --out " + p.Alternative
-		}
-		fmt.Fprintf(w, "%s already exists and will not be changed. Add this snippet by hand or %s.\n\n", p.Destination.File, hint)
-	case create:
-		fmt.Fprintf(w, "Content of %s (new file)\n\n", p.Destination.File)
-	default:
-		fmt.Fprintf(w, "Preview of %s (new file, not written)\n\n", p.Destination.File)
-	}
-	fmt.Fprintf(w, "%s\n", p.Content)
-	for _, s := range p.Summary {
-		fmt.Fprintln(w, s)
-	}
-	if p.MissingProvider != "" {
-		fmt.Fprintf(w, "\nNote: this directory has no provider %q block. Check where its configuration comes from.\n", p.MissingProvider)
-	}
 }
