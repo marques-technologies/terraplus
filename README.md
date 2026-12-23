@@ -50,7 +50,7 @@ sudo install terraplus_linux_amd64/terraplus /usr/local/bin/
 ```
 
 The other archives are `linux_arm64`, `darwin_arm64` (Apple silicon) and `darwin_amd64`. With [Go](https://go.dev/dl/)
-1.26 or later, you can instead run `go install github.com/marques-technologies/terraplus/cmd/terraplus@latest`.
+1.26 or later, you can instead run `go install github.com/terra-plus/terraplus/cmd/terraplus@latest`.
 
 Then create a module and add to it:
 

@@ -8,4 +8,4 @@
 
 Published versions are never replaced. Fix a bad release with a new version.
 
-To verify a download: `gh attestation verify FILE --repo marques-technologies/terraplus`.
+To verify a download: `gh attestation verify FILE --repo terra-plus/terraplus`.

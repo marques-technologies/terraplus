@@ -7,7 +7,7 @@ import (
 
 	"github.com/hashicorp/hcl/v2"
 	"github.com/hashicorp/hcl/v2/hclwrite"
-	"github.com/marques-technologies/terraplus/internal/exit"
+	"github.com/terra-plus/terraplus/internal/exit"
 )
 
 var hclStart = hcl.InitialPos

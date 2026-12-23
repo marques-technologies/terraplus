@@ -8,12 +8,12 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/marques-technologies/terraplus/internal/build"
-	"github.com/marques-technologies/terraplus/internal/exit"
-	"github.com/marques-technologies/terraplus/internal/recipe"
-	"github.com/marques-technologies/terraplus/internal/schema"
-	"github.com/marques-technologies/terraplus/internal/text"
-	"github.com/marques-technologies/terraplus/internal/ui"
+	"github.com/terra-plus/terraplus/internal/build"
+	"github.com/terra-plus/terraplus/internal/exit"
+	"github.com/terra-plus/terraplus/internal/recipe"
+	"github.com/terra-plus/terraplus/internal/schema"
+	"github.com/terra-plus/terraplus/internal/text"
+	"github.com/terra-plus/terraplus/internal/ui"
 )
 
 // optionalDepth is how many levels of blocks the list of optional fields goes down.

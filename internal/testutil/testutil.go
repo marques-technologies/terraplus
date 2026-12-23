@@ -10,7 +10,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/marques-technologies/terraplus/internal/schema"
+	"github.com/terra-plus/terraplus/internal/schema"
 )
 
 //go:embed testdata/schemas.json

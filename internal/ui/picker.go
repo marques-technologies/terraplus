@@ -8,7 +8,7 @@ import (
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/lipgloss"
 	"github.com/charmbracelet/x/ansi"
-	"github.com/marques-technologies/terraplus/internal/text"
+	"github.com/terra-plus/terraplus/internal/text"
 )
 
 var (

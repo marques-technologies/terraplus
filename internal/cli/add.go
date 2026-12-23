@@ -5,15 +5,15 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/marques-technologies/terraplus/internal/build"
-	"github.com/marques-technologies/terraplus/internal/exit"
-	"github.com/marques-technologies/terraplus/internal/module"
-	"github.com/marques-technologies/terraplus/internal/proposal"
-	"github.com/marques-technologies/terraplus/internal/recipe"
-	"github.com/marques-technologies/terraplus/internal/schema"
-	"github.com/marques-technologies/terraplus/internal/ui"
-	"github.com/marques-technologies/terraplus/internal/wizard"
 	"github.com/spf13/cobra"
+	"github.com/terra-plus/terraplus/internal/build"
+	"github.com/terra-plus/terraplus/internal/exit"
+	"github.com/terra-plus/terraplus/internal/module"
+	"github.com/terra-plus/terraplus/internal/proposal"
+	"github.com/terra-plus/terraplus/internal/recipe"
+	"github.com/terra-plus/terraplus/internal/schema"
+	"github.com/terra-plus/terraplus/internal/ui"
+	"github.com/terra-plus/terraplus/internal/wizard"
 )
 
 // addFlags are the arguments of add, before knowing the type.

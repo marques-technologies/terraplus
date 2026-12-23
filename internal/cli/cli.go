@@ -13,14 +13,14 @@ import (
 	"syscall"
 	"text/tabwriter"
 
-	"github.com/marques-technologies/terraplus/internal/exit"
-	"github.com/marques-technologies/terraplus/internal/registry"
-	"github.com/marques-technologies/terraplus/internal/schema"
-	"github.com/marques-technologies/terraplus/internal/terraform"
-	"github.com/marques-technologies/terraplus/internal/text"
-	"github.com/marques-technologies/terraplus/internal/ui"
-	"github.com/marques-technologies/terraplus/internal/wizard"
 	"github.com/spf13/cobra"
+	"github.com/terra-plus/terraplus/internal/exit"
+	"github.com/terra-plus/terraplus/internal/registry"
+	"github.com/terra-plus/terraplus/internal/schema"
+	"github.com/terra-plus/terraplus/internal/terraform"
+	"github.com/terra-plus/terraplus/internal/text"
+	"github.com/terra-plus/terraplus/internal/ui"
+	"github.com/terra-plus/terraplus/internal/wizard"
 	"golang.org/x/term"
 )
 

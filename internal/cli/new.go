@@ -5,11 +5,11 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/marques-technologies/terraplus/internal/build"
-	"github.com/marques-technologies/terraplus/internal/exit"
-	"github.com/marques-technologies/terraplus/internal/scaffold"
-	"github.com/marques-technologies/terraplus/internal/wizard"
 	"github.com/spf13/cobra"
+	"github.com/terra-plus/terraplus/internal/build"
+	"github.com/terra-plus/terraplus/internal/exit"
+	"github.com/terra-plus/terraplus/internal/scaffold"
+	"github.com/terra-plus/terraplus/internal/wizard"
 )
 
 func (a *app) new() *cobra.Command {

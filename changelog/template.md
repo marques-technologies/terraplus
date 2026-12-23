@@ -4,7 +4,7 @@
 
 ### 🚀 Updates
 
-- `command`: what the user can do now. ([#123](https://github.com/marques-technologies/terraplus/issues/123))
+- `command`: what the user can do now. ([#123](https://github.com/terra-plus/terraplus/issues/123))
 
 ### 🐛 Fixes
 
