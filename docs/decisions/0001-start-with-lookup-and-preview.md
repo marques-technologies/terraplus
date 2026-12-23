@@ -1,6 +1,6 @@
 # 0001: Start with lookup and preview
 
-Date: 2026-12-22. Status: accepted.
+Date: 2026-12-22. Status: superseded by [0003](0003-build-without-the-usability-gate.md).
 
 ## Context
 
