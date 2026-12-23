@@ -33,11 +33,13 @@ func must(t *testing.T, dir, name string, args ...string) string {
 	return out
 }
 
-func TestNamespaceFlow(t *testing.T) {
+func TestModuleFlow(t *testing.T) {
 	bin := filepath.Join(t.TempDir(), "terraplus")
 	must(t, "..", "go", "build", "-o", bin, "./cmd/terraplus")
 
-	dir := testutil.Module(t, testutil.Files{".terraform.lock.hcl": ""})
+	parent := testutil.Dir(t)
+	must(t, parent, bin, "new", "infra", "--version", "3.6.0", "--context", "kind-dev", "--write")
+	dir := filepath.Join(parent, "infra")
 	must(t, dir, "terraform", "init", "-backend=false", "-input=false")
 
 	// An unreadable state proves that terraplus does not load it.
@@ -45,31 +47,36 @@ func TestNamespaceFlow(t *testing.T) {
 	if err := os.WriteFile(state, []byte("not a state"), 0o600); err != nil {
 		t.Fatal(err)
 	}
+	namespace := []string{"add", "kubernetes_namespace_v1", "--label", "app", "--name", "custor-dev"}
 	before := testutil.Snapshot(t, dir)
 	if out := must(t, dir, bin, "search", "namespace"); !strings.Contains(out, "kubernetes_namespace_v1") {
 		t.Errorf("search:\n%s", out)
 	}
 	must(t, dir, bin, "explain", "kubernetes_deployment_v1", "spec.template")
-	preview := must(t, dir, bin, "add", "kubernetes_namespace_v1", "--label", "app", "--name", "custor-dev")
+	must(t, dir, bin, namespace...)
 	if !maps.Equal(before, testutil.Snapshot(t, dir)) {
 		t.Error("a lookup or preview changed the module")
 	}
-	if err := os.Remove(state); err != nil {
-		t.Fatal(err)
+
+	must(t, dir, bin, append(namespace, "--write")...)
+	must(t, dir, bin, "add", "kubernetes_config_map_v1", "--label", "config", "--name", "app-config",
+		"--namespace-ref", "app", "--entry", "LOG_LEVEL=info", "--entry", "app.conf=say \"${hi}\"\nfor", "--entry", "for=x", "--write")
+	after := testutil.Snapshot(t, dir)
+	for path, content := range before {
+		if after[path] != content {
+			t.Errorf("%s changed", path)
+		}
+	}
+	if len(after) != len(before)+2 {
+		t.Errorf("%d files before, %d after", len(before), len(after))
 	}
 
-	start, end := strings.Index(preview, "resource "), strings.Index(preview, "\n}\n")
-	if start < 0 || end < start {
-		t.Fatalf("no block in the preview:\n%s", preview)
-	}
-	if err := os.WriteFile(filepath.Join(dir, "main.tf"), []byte(preview[start:end+3]), 0o600); err != nil {
+	if err := os.Remove(state); err != nil {
 		t.Fatal(err)
 	}
 	must(t, dir, "terraform", "fmt", "-check")
 	must(t, dir, "terraform", "validate")
-
-	again := must(t, dir, bin, "add", "kubernetes_namespace_v1", "--label", "app", "--name", "custor-dev")
-	if !strings.Contains(again, "No change needed") {
+	if again := must(t, dir, bin, append(namespace, "--write")...); !strings.Contains(again, "No change needed") {
 		t.Errorf("second run:\n%s", again)
 	}
 }

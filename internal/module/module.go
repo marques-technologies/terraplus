@@ -3,8 +3,11 @@
 package module
 
 import (
+	"bytes"
+	"crypto/sha256"
 	"errors"
 	"fmt"
+	"hash"
 	"io/fs"
 	"os"
 	"path/filepath"
@@ -19,6 +22,7 @@ import (
 const (
 	KubernetesSource = "registry.terraform.io/hashicorp/kubernetes"
 	mainFile         = "main.tf"
+	lockFile         = ".terraform.lock.hcl"
 )
 
 // Pos points at a place in a module file.
@@ -34,6 +38,7 @@ type Resource struct {
 	Type, Name string
 	Pos        Pos
 	Source     []byte // exact bytes of the block
+	Multiple   bool   // uses count or for_each
 }
 
 func (r Resource) Address() string { return r.Type + "." + r.Name }
@@ -61,6 +66,7 @@ type Module struct {
 	Providers    []Provider
 	hasCalls     bool
 	unsupported  []string
+	fingerprint  hash.Hash
 }
 
 // Load reads every configuration file in dir. Syntax errors stop the read;
@@ -70,7 +76,10 @@ func Load(dir string) (*Module, error) {
 	if err != nil {
 		return nil, exit.Failuref("could not read the module: %v", err)
 	}
-	m := &Module{Dir: dir}
+	m := &Module{Dir: dir, fingerprint: sha256.New()}
+	if lock, err := os.ReadFile(filepath.Join(dir, lockFile)); err == nil {
+		m.record(lockFile, lock)
+	}
 	for _, e := range entries {
 		name := e.Name()
 		if ignored(name) {
@@ -79,7 +88,6 @@ func Load(dir string) (*Module, error) {
 		switch {
 		case strings.HasSuffix(name, ".tf.json"):
 			m.unsupported = append(m.unsupported, name+": JSON configuration")
-			continue
 		case !strings.HasSuffix(name, ".tf"):
 			continue
 		}
@@ -98,11 +106,25 @@ func Load(dir string) (*Module, error) {
 		if err != nil {
 			return nil, exit.Failuref("could not read %s: %v", name, err)
 		}
+		m.record(name, src)
+		if strings.HasSuffix(name, ".json") {
+			continue
+		}
 		if err := m.addFile(name, src); err != nil {
 			return nil, err
 		}
 	}
 	return m, nil
+}
+
+func (m *Module) record(name string, content []byte) {
+	fmt.Fprintf(m.fingerprint, "%q %d\n", name, len(content))
+	m.fingerprint.Write(content)
+}
+
+// Same reports whether both inventories read the same files with the same content.
+func (m *Module) Same(other *Module) bool {
+	return bytes.Equal(m.fingerprint.Sum(nil), other.fingerprint.Sum(nil))
 }
 
 func (m *Module) addFile(name string, src []byte) error {
@@ -114,11 +136,14 @@ func (m *Module) addFile(name string, src []byte) error {
 		pos := Pos{name, b.TypeRange.Start.Line}
 		switch {
 		case b.Type == "resource" && len(b.Labels) == 2:
+			_, count := b.Body.Attributes["count"]
+			_, forEach := b.Body.Attributes["for_each"]
 			m.Resources = append(m.Resources, Resource{
-				Type:   b.Labels[0],
-				Name:   b.Labels[1],
-				Pos:    pos,
-				Source: src[b.TypeRange.Start.Byte:b.CloseBraceRange.End.Byte],
+				Type:     b.Labels[0],
+				Name:     b.Labels[1],
+				Pos:      pos,
+				Source:   src[b.TypeRange.Start.Byte:b.CloseBraceRange.End.Byte],
+				Multiple: count || forEach,
 			})
 		case b.Type == "module":
 			m.hasCalls = true

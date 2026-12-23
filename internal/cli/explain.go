@@ -42,10 +42,12 @@ func explain(w io.Writer, e schema.Entry, path string) error {
 	}
 	fmt.Fprintf(w, "\n%s\n", describe(desc))
 
-	if path == "" && e.Kind == schema.Managed && e.Type == recipe.NamespaceType && e.Source == module.KubernetesSource {
-		fmt.Fprintln(w, "\nTERRAPLUS NOTES (editorial, not from the provider)")
-		for _, n := range recipe.NamespaceNotes {
-			fmt.Fprintf(w, "  - %s\n", n)
+	if path == "" && e.Kind == schema.Managed && e.Source == module.KubernetesSource {
+		if notes := recipe.Notes(e.Type); len(notes) > 0 {
+			fmt.Fprintln(w, "\nTERRAPLUS NOTES (editorial, not from the provider)")
+			for _, n := range notes {
+				fmt.Fprintf(w, "  - %s\n", n)
+			}
 		}
 	}
 	fmt.Fprintln(w, "\nPROVIDER SCHEMA (may omit rules between fields and API requirements)")

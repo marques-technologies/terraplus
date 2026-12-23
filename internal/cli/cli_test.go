@@ -1,6 +1,7 @@
 package cli
 
 import (
+	"bufio"
 	"bytes"
 	"context"
 	"maps"
@@ -10,6 +11,7 @@ import (
 	"testing"
 
 	"github.com/marques-technologies/terraplus/internal/exit"
+	"github.com/marques-technologies/terraplus/internal/schema"
 	"github.com/marques-technologies/terraplus/internal/testutil"
 )
 
@@ -18,19 +20,24 @@ type result struct {
 	out, stderr string
 }
 
-// run executes the CLI and fails the test if any module file changed.
+// run executes a command that must not write, and fails the test if any module file changed.
 func run(t *testing.T, dir string, answers *string, args ...string) result {
 	t.Helper()
 	before := testutil.Snapshot(t, dir)
-	var out, stderr bytes.Buffer
-	a := &app{in: strings.NewReader(""), out: &out, err: &stderr, run: testutil.Runner}
-	if answers != nil {
-		a.in, a.interactive = strings.NewReader(*answers), true
-	}
-	code := a.execute(context.Background(), append([]string{"--chdir", dir}, args...))
+	r := execute(dir, answers, testutil.Runner, args...)
 	if !maps.Equal(before, testutil.Snapshot(t, dir)) {
 		t.Error("the command changed the module")
 	}
+	return r
+}
+
+func execute(dir string, answers *string, runner schema.Runner, args ...string) result {
+	var out, stderr bytes.Buffer
+	a := &app{in: bufio.NewReader(strings.NewReader("")), out: &out, err: &stderr, run: runner}
+	if answers != nil {
+		a.in, a.interactive = bufio.NewReader(strings.NewReader(*answers)), true
+	}
+	code := a.execute(context.Background(), append([]string{"--chdir", dir}, args...))
 	return result{code, out.String(), stderr.String()}
 }
 
@@ -136,7 +143,7 @@ func TestAddRefusals(t *testing.T) {
 		{"bad name", nil, []string{"--name", "Custor_Dev"}, exit.Usage, "invalid namespace name"},
 		{"interpolation in the name", nil, []string{"--name", "${var.x}"}, exit.Usage, "invalid namespace name"},
 		{"empty name", nil, []string{"--name", ""}, exit.Usage, "invalid namespace name"},
-		{"--write", nil, []string{"--write"}, exit.Usage, "not available yet"},
+		{"flag of another recipe", nil, []string{"--entry", "A=b"}, exit.Usage, "does not apply"},
 		{"broken syntax", testutil.Files{"bad.tf": "resource {"}, nil, exit.Failure, "bad.tf:1"},
 		{"JSON configuration", testutil.Files{"x.tf.json": "{}"}, nil, exit.Failure, "x.tf.json"},
 		{"override file", testutil.Files{"override.tf": "# x\n"}, nil, exit.Failure, "override.tf"},
