@@ -9,7 +9,7 @@ import (
 
 	"github.com/hashicorp/hcl/v2"
 	"github.com/hashicorp/hcl/v2/hclsyntax"
-	"github.com/marques-technologies/terraplus/internal/exit"
+	"github.com/terra-plus/terraplus/internal/exit"
 	"github.com/zclconf/go-cty/cty"
 )
 

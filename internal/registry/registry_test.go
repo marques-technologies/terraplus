@@ -8,8 +8,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/marques-technologies/terraplus/internal/exit"
-	"github.com/marques-technologies/terraplus/internal/registry"
+	"github.com/terra-plus/terraplus/internal/exit"
+	"github.com/terra-plus/terraplus/internal/registry"
 )
 
 func client(t *testing.T, h http.HandlerFunc) *registry.Client {

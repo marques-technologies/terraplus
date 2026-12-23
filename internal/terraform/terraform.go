@@ -11,7 +11,7 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/marques-technologies/terraplus/internal/exit"
+	"github.com/terra-plus/terraplus/internal/exit"
 )
 
 // Find returns the path of the terraform executable.

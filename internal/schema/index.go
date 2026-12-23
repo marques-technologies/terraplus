@@ -8,7 +8,7 @@ import (
 	"strings"
 
 	tfjson "github.com/hashicorp/terraform-json"
-	"github.com/marques-technologies/terraplus/internal/exit"
+	"github.com/terra-plus/terraplus/internal/exit"
 )
 
 // Kind separates what Terraform manages from what it only reads.

@@ -12,7 +12,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/marques-technologies/terraplus/internal/testutil"
+	"github.com/terra-plus/terraplus/internal/testutil"
 )
 
 func command(t *testing.T, dir, name string, args ...string) (string, error) {

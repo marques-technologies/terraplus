@@ -7,9 +7,9 @@ import (
 
 	"github.com/hashicorp/hcl/v2/hclwrite"
 	tfjson "github.com/hashicorp/terraform-json"
-	"github.com/marques-technologies/terraplus/internal/build"
-	"github.com/marques-technologies/terraplus/internal/schema"
-	"github.com/marques-technologies/terraplus/internal/testutil"
+	"github.com/terra-plus/terraplus/internal/build"
+	"github.com/terra-plus/terraplus/internal/schema"
+	"github.com/terra-plus/terraplus/internal/testutil"
 )
 
 func block(t *testing.T, typ string) *tfjson.SchemaBlock {

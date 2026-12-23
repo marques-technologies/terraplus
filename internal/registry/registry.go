@@ -15,7 +15,7 @@ import (
 	"time"
 
 	"github.com/hashicorp/go-version"
-	"github.com/marques-technologies/terraplus/internal/exit"
+	"github.com/terra-plus/terraplus/internal/exit"
 )
 
 // Client reads a registry.

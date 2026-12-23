@@ -1,4 +1,4 @@
-module github.com/marques-technologies/terraplus
+module github.com/terra-plus/terraplus
 
 go 1.26.0
 

@@ -12,10 +12,10 @@ import (
 
 	"github.com/hashicorp/hcl/v2/hclwrite"
 	tfjson "github.com/hashicorp/terraform-json"
-	"github.com/marques-technologies/terraplus/internal/build"
-	"github.com/marques-technologies/terraplus/internal/exit"
-	"github.com/marques-technologies/terraplus/internal/registry"
-	"github.com/marques-technologies/terraplus/internal/write"
+	"github.com/terra-plus/terraplus/internal/build"
+	"github.com/terra-plus/terraplus/internal/exit"
+	"github.com/terra-plus/terraplus/internal/registry"
+	"github.com/terra-plus/terraplus/internal/write"
 	"github.com/zclconf/go-cty/cty"
 )
 

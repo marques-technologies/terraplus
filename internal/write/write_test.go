@@ -6,9 +6,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/marques-technologies/terraplus/internal/exit"
-	"github.com/marques-technologies/terraplus/internal/testutil"
-	"github.com/marques-technologies/terraplus/internal/write"
+	"github.com/terra-plus/terraplus/internal/exit"
+	"github.com/terra-plus/terraplus/internal/testutil"
+	"github.com/terra-plus/terraplus/internal/write"
 )
 
 func TestCreateReportsPartialWork(t *testing.T) {

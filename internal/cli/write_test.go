@@ -7,9 +7,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/marques-technologies/terraplus/internal/exit"
-	"github.com/marques-technologies/terraplus/internal/schema"
-	"github.com/marques-technologies/terraplus/internal/testutil"
+	"github.com/terra-plus/terraplus/internal/exit"
+	"github.com/terra-plus/terraplus/internal/schema"
+	"github.com/terra-plus/terraplus/internal/testutil"
 )
 
 var addWrite = append(append([]string(nil), add...), "--write")

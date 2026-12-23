@@ -3,7 +3,7 @@ package main
 import (
 	"os"
 
-	"github.com/marques-technologies/terraplus/internal/cli"
+	"github.com/terra-plus/terraplus/internal/cli"
 )
 
 func main() {

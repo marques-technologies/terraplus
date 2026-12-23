@@ -9,11 +9,11 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/marques-technologies/terraplus/internal/exit"
-	"github.com/marques-technologies/terraplus/internal/schema"
-	"github.com/marques-technologies/terraplus/internal/testutil"
-	"github.com/marques-technologies/terraplus/internal/text"
-	"github.com/marques-technologies/terraplus/internal/ui/uitest"
+	"github.com/terra-plus/terraplus/internal/exit"
+	"github.com/terra-plus/terraplus/internal/schema"
+	"github.com/terra-plus/terraplus/internal/testutil"
+	"github.com/terra-plus/terraplus/internal/text"
+	"github.com/terra-plus/terraplus/internal/ui/uitest"
 )
 
 type result struct {

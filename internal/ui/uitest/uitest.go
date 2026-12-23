@@ -8,8 +8,8 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/marques-technologies/terraplus/internal/exit"
-	"github.com/marques-technologies/terraplus/internal/ui"
+	"github.com/terra-plus/terraplus/internal/exit"
+	"github.com/terra-plus/terraplus/internal/ui"
 )
 
 // Script maps the start of a question or field title to its answer. A list of picks

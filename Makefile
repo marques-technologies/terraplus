@@ -3,8 +3,10 @@ BIN := bin/terraplus
 # Providers downloaded by the integration test, kept between runs.
 PLUGIN_CACHE ?= $(HOME)/.cache/terraplus-test/plugins
 
+PLATFORMS := linux/amd64 linux/arm64 darwin/amd64 darwin/arm64
+
 .DEFAULT_GOAL := help
-.PHONY: help setup build fmt test integration check clean
+.PHONY: help setup build fmt test integration check dist clean
 
 help: ## Show available targets
 	@grep -E '^[a-z-]+:.*##' $(MAKEFILE_LIST) | awk -F ':.*## ' '{printf "  %-12s %s\n", $$1, $$2}'
@@ -32,6 +34,19 @@ check: ## What CI runs, except the integration test
 	go test -race ./...
 	go build -o $(BIN) ./cmd/terraplus
 	@echo "All checks passed"
+
+dist: ## Build the release archives into dist/ (needs GNU tar and sha256sum)
+	rm -rf dist && mkdir -p dist
+	./scripts/third-party-licenses.sh > dist/THIRD_PARTY_LICENSES
+	@set -e; for p in $(PLATFORMS); do \
+		name=terraplus_$${p%/*}_$${p#*/}; mkdir dist/$$name; \
+		CGO_ENABLED=0 GOOS=$${p%/*} GOARCH=$${p#*/} go build -trimpath -ldflags '-s -w' -o dist/$$name/terraplus ./cmd/terraplus; \
+		cp LICENSE README.md dist/THIRD_PARTY_LICENSES dist/$$name/; \
+		tar -C dist --owner=0 --group=0 --numeric-owner -czf dist/$$name.tar.gz $$name; \
+		rm -r dist/$$name; echo "dist/$$name.tar.gz"; \
+	done
+	rm dist/THIRD_PARTY_LICENSES
+	cd dist && sha256sum *.tar.gz > checksums.txt
 
 clean: ## Remove build outputs
 	rm -rf bin dist coverage.out

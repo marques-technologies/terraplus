@@ -5,7 +5,7 @@
 2. Prepare the clone:
 
 ```sh
-git clone https://github.com/marques-technologies/terraplus.git
+git clone https://github.com/terra-plus/terraplus.git
 cd terraplus
 make setup
 make check

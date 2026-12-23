@@ -1,0 +1,48 @@
+# Usage
+
+`terraplus COMMAND --help` lists every argument. `--chdir DIR` uses a module in another directory.
+
+In the guided forms, start an answer with `=` for an expression, such as `=var.region`, and with `==` for text that starts
+with `=`.
+
+## Looking up fields
+
+```sh
+terraplus search aws_vpc
+terraplus explain kubernetes_deployment_v1 spec.template
+```
+
+The second argument of `explain` opens nested blocks. `--data` picks the data source when a resource has the same name.
+
+## Scripts
+
+With complete arguments nothing is asked, and files are created only with `--write`:
+
+```sh
+terraplus new infra --provider hashicorp/aws@6.75.0 --write
+cd infra && terraform init
+
+terraplus add aws_vpc --label main --set cidr_block=10.0.0.0/16 --write
+terraplus add aws_subnet --label a --set cidr_block=10.0.1.0/24 --expr vpc_id=aws_vpc.main.id --write
+```
+
+- `--set FIELD=VALUE` gives a value. Use dots for blocks and maps, and `[n]` for repeated ones: `tags.Team=web`,
+  `ingress[1].from_port=443`. Lists and maps can be whole HCL values: `subnet_ids=["a", "b"]`.
+- `--expr FIELD=EXPRESSION` gives a reference or another expression, such as `aws_vpc.main.id` or `var.password`.
+
+## Kubernetes recipes
+
+Namespace, ConfigMap, Deployment and Service of `hashicorp/kubernetes` 3.6.0 also have a recipe: fewer questions, defaults,
+and links between the resources of the module.
+
+```sh
+terraplus add kubernetes_deployment_v1 --label api --name custor-api --image custor/api:1.0.0 \
+  --replicas 3 --container-port 8080 --namespace-ref app
+terraplus add kubernetes_service_v1 --label api --name custor-api --deployment-ref api --target-port 8080
+```
+
+## Conflicts and exit codes
+
+If the module already declares the same address, `add` points at the file and line. If the destination file exists, it
+prints the snippet and suggests another name. Exit codes are 0 for success, 1 for execution failures, 2 for invalid
+arguments and 3 for conflicts.

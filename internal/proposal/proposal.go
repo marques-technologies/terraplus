@@ -8,11 +8,11 @@ import (
 	"strings"
 
 	"github.com/hashicorp/hcl/v2/hclwrite"
-	"github.com/marques-technologies/terraplus/internal/exit"
-	"github.com/marques-technologies/terraplus/internal/module"
-	"github.com/marques-technologies/terraplus/internal/recipe"
-	"github.com/marques-technologies/terraplus/internal/schema"
-	"github.com/marques-technologies/terraplus/internal/write"
+	"github.com/terra-plus/terraplus/internal/exit"
+	"github.com/terra-plus/terraplus/internal/module"
+	"github.com/terra-plus/terraplus/internal/recipe"
+	"github.com/terra-plus/terraplus/internal/schema"
+	"github.com/terra-plus/terraplus/internal/write"
 )
 
 // Target is a module ready to receive a resource of one type.
