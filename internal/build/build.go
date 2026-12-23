@@ -82,6 +82,22 @@ func Write(body *hclwrite.Body, b *tfjson.SchemaBlock, settings []Setting) error
 	return nil
 }
 
+// NullNote names the attributes that Write fills with null, or is empty. Terraform needs
+// every attribute of an object, and the schema does not say which ones can be left out.
+func NullNote(b *tfjson.SchemaBlock, settings []Setting) string {
+	o, err := fill(b, settings)
+	if err != nil {
+		return ""
+	}
+	names := o.nullNames("")
+	if len(names) == 0 {
+		return ""
+	}
+	slices.Sort(names)
+	return "Filled with null, because Terraform needs every attribute of these objects: " +
+		strings.Join(slices.Compact(names), ", ") + ". Check whether you need any of them."
+}
+
 func fill(b *tfjson.SchemaBlock, settings []Setting) (*object, error) {
 	o := newObject(b)
 	for _, s := range settings {
@@ -99,6 +115,8 @@ type object struct {
 	values   map[string]hclwrite.Tokens
 	keys     map[string]map[string]hclwrite.Tokens // maps given key by key
 	children map[string]map[int]*object            // blocks and nested attributes
+	complete bool                                  // needs every attribute, with null for the ones not given
+	nulls    []string                              // attributes filled with null inside whole values
 }
 
 func newObject(b *tfjson.SchemaBlock) *object {
@@ -115,6 +133,29 @@ func newObject(b *tfjson.SchemaBlock) *object {
 
 func newNested(t *tfjson.SchemaNestedAttributeType) *object {
 	return newObject(&tfjson.SchemaBlock{Attributes: t.Attributes})
+}
+
+// nested describes an attribute that holds objects, or is nil. Older providers declare
+// objects only as a type, which does not say what is required.
+func nested(a *tfjson.SchemaAttribute) (t *tfjson.SchemaNestedAttributeType, complete bool) {
+	if a.AttributeNestedType != nil {
+		return a.AttributeNestedType, false
+	}
+	typ, mode := a.AttributeType, tfjson.SchemaNestingModeSingle
+	switch {
+	case typ.IsListType():
+		typ, mode = typ.ElementType(), tfjson.SchemaNestingModeList
+	case typ.IsSetType():
+		typ, mode = typ.ElementType(), tfjson.SchemaNestingModeSet
+	}
+	if !typ.IsObjectType() {
+		return nil, false
+	}
+	t = &tfjson.SchemaNestedAttributeType{NestingMode: mode, Attributes: map[string]*tfjson.SchemaAttribute{}}
+	for name, at := range typ.AttributeTypes() {
+		t.Attributes[name] = &tfjson.SchemaAttribute{AttributeType: at, Optional: true, Sensitive: a.Sensitive}
+	}
+	return t, true
 }
 
 func (o *object) child(name string, index int, make func() *object) *object {
@@ -178,23 +219,25 @@ func (o *object) setAttribute(full, name string, index int, rest string, a *tfjs
 	if o.values[name] != nil {
 		return twice
 	}
-	if t := a.AttributeNestedType; t != nil && (rest != "" || index >= 0) {
+	if t, complete := nested(a); t != nil && (rest != "" || index >= 0) {
 		switch {
 		case t.NestingMode == tfjson.SchemaNestingModeMap:
 			return exit.Usagef("%q: give the whole map as one HCL value, such as --set '%s={key = {...}}'", full, name)
 		case rest == "":
 			return exit.Usagef("%q is an object: set one of its fields", full)
 		}
-		return o.child(name, max(index, 0), func() *object { return newNested(t) }).set(full, rest, s)
+		c := o.child(name, max(index, 0), func() *object { return newNested(t) })
+		c.complete = complete
+		return c.set(full, rest, s)
 	}
 	if index >= 0 {
-		return exit.Usagef("%q: give the whole list as one value, such as --set '%s=[\"a\", \"b\"]'", full, name)
+		return exit.Usagef("%q: give the whole list as one value, such as --set '%s=%s'", full, name, example(a.AttributeType))
 	}
 	if rest != "" {
 		if !a.AttributeType.IsMapType() {
 			return exit.Usagef("%q does not exist: %s is a single value of type %s", full, name, TypeOf(a))
 		}
-		tokens, err := value(full, a.AttributeType.ElementType(), a.Sensitive, s)
+		tokens, nulls, err := value(full, a.AttributeType.ElementType(), a.Sensitive, s)
 		if err != nil {
 			return err
 		}
@@ -205,6 +248,7 @@ func (o *object) setAttribute(full, name string, index int, rest string, a *tfjs
 			return twice
 		}
 		o.keys[name][rest] = tokens
+		o.addNulls(name+"."+rest, nulls)
 		return nil
 	}
 	if o.keys[name] != nil || o.children[name] != nil {
@@ -214,23 +258,57 @@ func (o *object) setAttribute(full, name string, index int, rest string, a *tfjs
 	if a.AttributeNestedType != nil {
 		typ = cty.DynamicPseudoType
 	}
-	tokens, err := value(full, typ, a.Sensitive, s)
+	tokens, nulls, err := value(full, typ, a.Sensitive, s)
 	if err != nil {
 		return err
 	}
 	o.values[name] = tokens
+	o.addNulls(name, nulls)
 	return nil
 }
 
-func value(path string, typ cty.Type, sensitive bool, s Setting) (hclwrite.Tokens, error) {
+func (o *object) addNulls(prefix string, names []string) {
+	for _, n := range names {
+		o.nulls = append(o.nulls, prefix+"."+n)
+	}
+}
+
+// nullNames lists the attributes filled with null, without the index of repeated items.
+func (o *object) nullNames(prefix string) []string {
+	var out []string
+	for _, n := range o.nulls {
+		out = append(out, prefix+n)
+	}
+	if o.complete {
+		for n := range o.attrs {
+			if !o.given(n) {
+				out = append(out, prefix+n)
+			}
+		}
+	}
+	for n, list := range o.children {
+		for _, c := range list {
+			out = append(out, c.nullNames(prefix+n+".")...)
+		}
+	}
+	return out
+}
+
+func (o *object) given(name string) bool {
+	return o.values[name] != nil || o.keys[name] != nil || o.children[name] != nil
+}
+
+// value returns the HCL of a setting and the names of the attributes filled with null.
+func value(path string, typ cty.Type, sensitive bool, s Setting) (hclwrite.Tokens, []string, error) {
 	if !utf8.ValidString(s.Value) {
-		return nil, exit.Usagef("the value of %q is not valid UTF-8 text", path)
+		return nil, nil, exit.Usagef("the value of %q is not valid UTF-8 text", path)
 	}
 	if s.Expr {
-		return expression(path, s.Value)
+		tokens, err := expression(path, s.Value)
+		return tokens, nil, err
 	}
 	if sensitive {
-		return nil, exit.Usagef("%q is sensitive. Keep the value out of the code: declare a variable and use --expr %s=var.NAME", path, path)
+		return nil, nil, exit.Usagef("%q is sensitive. Keep the value out of the code: declare a variable and use --expr %s=var.NAME", path, path)
 	}
 	raw := cty.StringVal(s.Value)
 	if typ != cty.String && !typ.IsPrimitiveType() {
@@ -239,14 +317,83 @@ func value(path string, typ cty.Type, sensitive bool, s Setting) (hclwrite.Token
 		case ok:
 			raw = v
 		case typ != cty.DynamicPseudoType:
-			return nil, exit.Usagef("%q needs a value of type %s, such as %s", path, typeexpr.TypeString(typ), example(typ))
+			return nil, nil, exit.Usagef("%q needs a value of type %s, such as %s", path, typeexpr.TypeString(typ), example(typ))
 		}
+	}
+	raw, nulls, err := completeObjects(path, raw, typ)
+	if err != nil {
+		return nil, nil, err
 	}
 	v, err := convert.Convert(raw, typ)
 	if err != nil {
-		return nil, exit.Usagef("%q needs a value of type %s: %v", path, typeexpr.TypeString(typ), err)
+		return nil, nil, exit.Usagef("%q needs a value of type %s: %v", path, typeexpr.TypeString(typ), err)
 	}
-	return hclwrite.TokensForValue(v), nil
+	return hclwrite.TokensForValue(v), nulls, nil
+}
+
+// completeObjects gives null to the attributes that the objects in v leave out, and
+// returns their names. It refuses attributes that typ does not have, because the
+// conversion to typ would drop them without a word.
+func completeObjects(path string, v cty.Value, typ cty.Type) (cty.Value, []string, error) {
+	if v.IsNull() || !v.CanIterateElements() {
+		return v, nil, nil
+	}
+	keyed := v.Type().IsObjectType() || v.Type().IsMapType()
+	if keyed != (typ.IsObjectType() || typ.IsMapType()) || (!typ.IsObjectType() && !typ.IsCollectionType()) {
+		return v, nil, nil // the conversion explains the difference
+	}
+	var nulls []string
+	if !keyed {
+		var items []cty.Value
+		for _, e := range v.AsValueSlice() {
+			item, names, err := completeObjects(path, e, typ.ElementType())
+			if err != nil {
+				return v, nil, err
+			}
+			items, nulls = append(items, item), append(nulls, names...)
+		}
+		return cty.TupleVal(items), nulls, nil
+	}
+	fields := v.AsValueMap()
+	if fields == nil {
+		fields = map[string]cty.Value{}
+	}
+	if typ.IsObjectType() {
+		known := slices.Sorted(maps.Keys(typ.AttributeTypes()))
+		for _, n := range slices.Sorted(maps.Keys(fields)) {
+			if !typ.HasAttribute(n) {
+				return v, nil, exit.Usagef("%q: there is no attribute %q. Available: %s", path, n, strings.Join(known, ", "))
+			}
+		}
+		if len(fields) == 0 && len(known) > 0 {
+			return v, nil, exit.Usagef("%q has an empty object: set at least one of %s", path, strings.Join(known, ", "))
+		}
+	}
+	for _, n := range slices.Sorted(maps.Keys(fields)) {
+		t := cty.NilType
+		if typ.IsObjectType() {
+			t = typ.AttributeType(n)
+		} else {
+			t = typ.ElementType()
+		}
+		field, names, err := completeObjects(path+"."+n, fields[n], t)
+		if err != nil {
+			return v, nil, err
+		}
+		fields[n] = field
+		for _, name := range names {
+			nulls = append(nulls, n+"."+name)
+		}
+	}
+	if typ.IsObjectType() {
+		for n, t := range typ.AttributeTypes() {
+			if _, ok := fields[n]; !ok {
+				fields[n] = cty.NullVal(t)
+				nulls = append(nulls, n)
+			}
+		}
+	}
+	return cty.ObjectVal(fields), nulls, nil
 }
 
 // literal evaluates an HCL value without variables or functions.
@@ -272,14 +419,32 @@ func expression(path, s string) (hclwrite.Tokens, error) {
 	return f.Body().GetAttribute("x").Expr().BuildTokens(nil), nil
 }
 
+// example is a value that a field of type t accepts. Objects show two attributes, as
+// the others are filled with null.
 func example(t cty.Type) string {
 	switch {
-	case t.IsMapType() || t.IsObjectType():
-		return `{key = "value"}`
+	case t == cty.Number:
+		return "1"
+	case t == cty.Bool:
+		return "true"
+	case t.IsMapType():
+		return "{key = " + example(t.ElementType()) + "}"
+	case t.IsObjectType():
+		var fields []string
+		for _, n := range slices.Sorted(maps.Keys(t.AttributeTypes())) {
+			if len(fields) < 2 {
+				fields = append(fields, n+" = "+example(t.AttributeType(n)))
+			}
+		}
+		return "{" + strings.Join(fields, ", ") + "}"
 	case t.IsCollectionType() && t.ElementType() == cty.Number:
 		return "[1, 2]"
+	case t.IsCollectionType() && t.ElementType() != cty.String:
+		return "[" + example(t.ElementType()) + "]"
+	case t.IsCollectionType():
+		return `["a", "b"]`
 	}
-	return `["a", "b"]`
+	return `"value"`
 }
 
 func (o *object) names() []string {
@@ -336,7 +501,7 @@ func (o *object) checkCounts(prefix string) error {
 			if nb.NestingMode == tfjson.SchemaNestingModeSingle || nb.NestingMode == tfjson.SchemaNestingModeGroup {
 				limit = 1
 			}
-		} else if o.attrs[n].AttributeNestedType.NestingMode == tfjson.SchemaNestingModeSingle {
+		} else if t, _ := nested(o.attrs[n]); t.NestingMode == tfjson.SchemaNestingModeSingle {
 			limit = 1
 		}
 		if limit > 0 && len(list) > limit {
@@ -373,10 +538,17 @@ func (o *object) attributes() []hclwrite.ObjectAttrTokens {
 		for _, i := range slices.Sorted(maps.Keys(list)) {
 			items = append(items, hclwrite.TokensForObject(list[i].attributes()))
 		}
-		if o.attrs[n].AttributeNestedType.NestingMode == tfjson.SchemaNestingModeSingle {
+		if t, _ := nested(o.attrs[n]); t.NestingMode == tfjson.SchemaNestingModeSingle {
 			given[n] = items[0]
 		} else {
 			given[n] = hclwrite.TokensForTuple(items)
+		}
+	}
+	if o.complete {
+		for n, a := range o.attrs {
+			if given[n] == nil {
+				given[n] = hclwrite.TokensForValue(cty.NullVal(a.AttributeType))
+			}
 		}
 	}
 	names := slices.SortedFunc(maps.Keys(given), func(a, b string) int {

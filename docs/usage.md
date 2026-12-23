@@ -54,6 +54,9 @@ terraplus add aws_subnet --label a --set cidr_block=10.0.1.0/24 --expr vpc_id=aw
 
 - `--set FIELD=VALUE` gives a value. Use dots for blocks and maps, and `[n]` for repeated ones: `tags.Team=web`,
   `ingress[1].from_port=443`. Lists and maps can be whole HCL values: `subnet_ids=["a", "b"]`.
+- Some fields are lists of objects in which Terraform needs every attribute, such as `ingress` of `aws_security_group`. Give
+  the ones you use, as `ingress[0].from_port=443` or as the whole list. The others are filled with `null`, which means not
+  set, and the output names them. Check that list: the schema does not say which of them the provider requires.
 - `--expr FIELD=EXPRESSION` gives a reference or another expression, such as `aws_vpc.main.id` or `var.password`.
 
 ## Kubernetes recipes

@@ -29,6 +29,10 @@ resource "aws_security_group" "web" {
 		expect(t, exit.OK, "enabled    = true", `no provider "cloudflare" block`)
 	run(t, dir, nil, "add", "aws_db_instance", "--label", "db", "--set", "instance_class=db.t4g.micro", "--expr", "password=var.db_password").
 		expect(t, exit.OK, "= var.db_password")
+	run(t, dir, nil, "add", "aws_security_group", "--label", "web", "--set", "ingress[0].from_port=443", "--set", "ingress[0].to_port=443",
+		"--set", "ingress[0].protocol=tcp", "--expr", "ingress[0].cidr_blocks=[aws_vpc.main.cidr_block]").
+		expect(t, exit.OK, "cidr_blocks      = [aws_vpc.main.cidr_block]", "self             = null",
+			"Filled with null", "ingress.description, ingress.ipv6_cidr_blocks, ingress.prefix_list_ids, ingress.security_groups, ingress.self. Check")
 }
 
 func TestAddAnyProviderRefusals(t *testing.T) {
@@ -45,6 +49,8 @@ func TestAddAnyProviderRefusals(t *testing.T) {
 		{[]string{"aws_vpc", "--label", "x", "--set", "novalue"}, "FIELD=VALUE"},
 		{[]string{"aws_db_instance", "--label", "x", "--set", "password=hunter2"}, "sensitive"},
 		{[]string{"aws_security_group", "--label", "x", "--expr", "vpc_id=aws_vpc.nope.id"}, "can be used: main"},
+		{[]string{"aws_security_group", "--label", "x", "--set", "ingress=[{from_prot=443}]"}, `no attribute "from_prot"`},
+		{[]string{"aws_security_group", "--label", "x", "--set", "ingress=[{}]"}, "empty object"},
 		{[]string{"aws_security_group", "--label", "x", "--expr", "name=var.nope"}, "var.nope is not declared"},
 		{[]string{"aws_security_group", "--label", "x", "--expr", "name=\"a\"\nvpc_id = \"b\""}, "not a valid expression"},
 		{[]string{"aws_security_group", "--label", "x", "--expr", "name=count.index"}, "does not generate count"},

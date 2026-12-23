@@ -101,7 +101,7 @@ func (t *Target) Add(r recipe.Recipe, out string) (*Proposal, error) {
 		}
 	}
 	p.Content = content
-	p.Summary = r.Summary(strings.TrimPrefix(t.Entry.Source, module.Registry), t.Entry.Version)
+	p.Summary = r.Summary(strings.TrimPrefix(t.Entry.Source, module.Registry), t.Entry.Version, t.Entry.Block)
 	if local := module.LocalName(r.Type()); !m.HasDefaultProvider(local) {
 		p.MissingProvider = local
 	}
