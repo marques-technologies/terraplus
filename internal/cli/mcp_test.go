@@ -237,3 +237,125 @@ func TestMCPPreviewMatchesAdd(t *testing.T) {
 		})
 	}
 }
+
+// Previewing dependent resources must give what add would create one at a time.
+func TestMCPPreviewBefore(t *testing.T) {
+	type resource struct {
+		typ, label string
+		set, expr  []string
+		out        string
+	}
+	input := func(r resource) map[string]any {
+		return map[string]any{"type": r.typ, "label": r.label, "set": r.set, "expr": r.expr, "out": r.out}
+	}
+	empty := testutil.Files{"network.tf": ""}
+	for name, content := range testutil.Cloud {
+		if name != "network.tf" {
+			empty[name] = content
+		}
+	}
+	vpc := resource{typ: "aws_vpc", label: "new", set: []string{"cidr_block=10.1.0.0/16"}}
+	group := resource{typ: "aws_security_group", label: "web", expr: []string{"vpc_id=aws_vpc.new.id"}}
+
+	for _, tt := range []struct {
+		name      string
+		files     testutil.Files
+		resources []resource
+		created   int
+	}{
+		{"one needs another", testutil.Cloud, []resource{vpc, group}, 2},
+		{"first resources of a module", empty, []resource{vpc, group}, 2},
+		{"chain with other files", testutil.Cloud, []resource{
+			{typ: "aws_vpc", label: "new", set: vpc.set, out: "a.tf"},
+			{typ: "aws_vpc", label: "other", set: vpc.set, expr: []string{"tags.Peer=aws_vpc.new.id"}},
+			{typ: "aws_security_group", label: "web", expr: []string{"vpc_id=aws_vpc.other.id"}},
+		}, 3},
+		{"already declared", testutil.Cloud, []resource{
+			{typ: "aws_vpc", label: "main", set: []string{"cidr_block=10.0.0.0/16"}},
+			{typ: "aws_security_group", label: "web", expr: []string{"vpc_id=aws_vpc.main.id"}},
+		}, 1},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			dir := testutil.Module(t, tt.files)
+			last := len(tt.resources) - 1
+			args := input(tt.resources[last])
+			var before []map[string]any
+			for _, r := range tt.resources[:last] {
+				before = append(before, input(r))
+			}
+			args["before"] = before
+			got, isError := call(t, connect(t, dir, testutil.Runner), "preview_add", args)
+			if isError {
+				t.Fatal(got)
+			}
+
+			written := testutil.Module(t, tt.files)
+			old := testutil.Snapshot(t, written)
+			for _, r := range tt.resources {
+				cli := []string{"add", r.typ, "--label", r.label, "--write"}
+				for _, v := range r.set {
+					cli = append(cli, "--set", v)
+				}
+				for _, v := range r.expr {
+					cli = append(cli, "--expr", v)
+				}
+				if r.out != "" {
+					cli = append(cli, "--out", r.out)
+				}
+				execute(written, nil, testutil.Runner, cli...).expect(t, exit.OK)
+			}
+			created := 0
+			for file, content := range testutil.Snapshot(t, written) {
+				if _, ok := old[file]; ok {
+					continue
+				}
+				created++
+				if !strings.Contains(got, "Preview of "+filepath.Base(file)+" (new file, not written)\n\n"+content) {
+					t.Errorf("no preview of %s:\n%s\ngot:\n%s", file, content, got)
+				}
+			}
+			if created != tt.created || strings.Count(got, "Preview of ") != created {
+				t.Errorf("%d files created, want %d; previews:\n%s", created, tt.created, got)
+			}
+		})
+	}
+}
+
+func TestMCPPreviewBeforeRefusals(t *testing.T) {
+	s := connect(t, testutil.Module(t, testutil.Cloud), testutil.Runner)
+	group := func(before ...map[string]any) map[string]any {
+		return map[string]any{"type": "aws_security_group", "label": "web", "expr": []string{"vpc_id=aws_vpc.new.id"}, "before": before}
+	}
+	vpc := func(label, cidr, out string) map[string]any {
+		return map[string]any{"type": "aws_vpc", "label": label, "set": []string{"cidr_block=" + cidr}, "out": out}
+	}
+	for _, tt := range []struct {
+		name string
+		args map[string]any
+		want []string
+	}{
+		{"error in the first", group(map[string]any{"type": "aws_vpc", "label": "new", "set": []string{"nope=1"}}), []string{"before, aws_vpc.new:", `"nope"`}},
+		{"sensitive value", group(map[string]any{"type": "aws_db_instance", "label": "db", "set": []string{"password=hunter2"}}), []string{"before, aws_db_instance.db:", "is sensitive"}},
+		{"same address, other content", group(vpc("new", "10.1.0.0/16", ""), vpc("new", "10.2.0.0/16", "")), []string{"already declared at vpc.tf:1"}},
+		{"same file", group(vpc("new", "10.1.0.0/16", ""), vpc("other", "10.2.0.0/16", "")), []string{"before, aws_vpc.other:", "--out vpc_other.tf"}},
+		{"same out", group(vpc("new", "10.1.0.0/16", "a.tf"), vpc("other", "10.2.0.0/16", "a.tf")), []string{"a.tf already exists"}},
+		{"wrong order", group(map[string]any{"type": "aws_security_group", "label": "x", "expr": []string{"vpc_id=aws_vpc.new.id"}}, vpc("new", "10.1.0.0/16", "")), []string{"before, aws_security_group.x:", "not declared"}},
+		{"nested before", group(map[string]any{"type": "aws_vpc", "label": "new", "before": []any{}}), []string{"before"}},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			got, isError := call(t, s, "preview_add", tt.args)
+			for _, want := range tt.want {
+				if !isError || !strings.Contains(got, want) {
+					t.Errorf("error = %v, want %q: %s", isError, want, got)
+				}
+			}
+		})
+	}
+	// The previews above must not stay in memory.
+	if _, isError := call(t, s, "preview_add", group(vpc("new", "10.1.0.0/16", ""))); isError {
+		t.Error("a valid call was refused")
+	}
+	if got, isError := call(t, s, "preview_add", group()); !isError || !strings.Contains(got, "aws_vpc.new is not declared") {
+		t.Errorf("a planned resource was remembered: %s", got)
+	}
+}

@@ -22,9 +22,11 @@ writes files. Its tools are:
 
 - `search` and `explain`, as in the terminal.
 - `preview_add`: the block, the file it belongs in and any conflict, with the rules of `add`. It takes `type`, `label`,
-  `set`, `expr` and `out`, like the flags. The Kubernetes recipes are not available here.
+  `set`, `expr` and `out`, like the flags. The Kubernetes recipes are not available here. When the resource refers to
+  others that are also new, `before` lists them in the order to create them, with the same arguments, and the answer
+  previews all of them.
 
-To create the file, run `terraplus add` with the same arguments and `--write`.
+To create a file, run `terraplus add` with the same arguments and `--write`, once for each resource and in that order.
 
 Most clients take a configuration like this:
 
