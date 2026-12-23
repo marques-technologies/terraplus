@@ -25,7 +25,7 @@ The scope comes from the [specification](docs/product/spec.md).
 
 - [x] Manual check on a disposable Kubernetes cluster ([result](docs/development/testing.md#kubernetes-cluster))
 - [x] Binaries for Linux and macOS
-- [ ] Tag 0.1.0
+- [x] Tag 0.1.0
 
 ## Next
 
