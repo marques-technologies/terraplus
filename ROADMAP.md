@@ -27,11 +27,12 @@ The scope comes from the [specification](docs/product/spec.md).
 - [x] Binaries for Linux and macOS
 - [x] Tag 0.1.0
 
+## Stage 4: coding agents (done)
+
+- [x] Read-only MCP server with `search`, `explain` and a preview of `add`, with the same rules as the CLI
+
 ## Next
 
-- [x] MCP server with the same rules as the CLI
-  - [x] `search` and `explain`
-  - [x] Preview of a new resource, without writing it
 - [ ] Data sources, `count`, `for_each`
 - [ ] Schema cache, for large providers such as `hashicorp/aws`
 
