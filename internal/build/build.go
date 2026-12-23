@@ -406,6 +406,33 @@ func literal(s string) (cty.Value, bool) {
 	return v, !diags.HasErrors() && v.IsWhollyKnown()
 }
 
+// Repeat writes the count or for_each argument of a block, which is always an
+// expression. It goes before the other arguments.
+func Repeat(body *hclwrite.Body, count, forEach string) error {
+	name, flag, s := "count", "--count", count
+	if forEach != "" {
+		name, flag, s = "for_each", "--for-each", forEach
+	}
+	if s == "" {
+		return nil
+	}
+	if count != "" && forEach != "" {
+		return exit.Usagef("use --count or --for-each, not both")
+	}
+	tokens, err := expression(flag, s)
+	if err != nil {
+		return err
+	}
+	if expr, _ := hclsyntax.ParseExpression([]byte(s), "", hcl.InitialPos); forEach != "" {
+		if _, list := expr.(*hclsyntax.TupleConsExpr); list {
+			return exit.Usagef("--for-each needs a map or a set, not a list: use toset(%s)", s)
+		}
+	}
+	body.SetAttributeRaw(name, tokens)
+	body.AppendNewline()
+	return nil
+}
+
 func expression(path, s string) (hclwrite.Tokens, error) {
 	// ParseExpression refuses anything after the expression, so the text cannot add
 	// other arguments or blocks.

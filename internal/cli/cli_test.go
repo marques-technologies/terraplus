@@ -162,6 +162,7 @@ func TestAddRefusals(t *testing.T) {
 		{"two default providers", testutil.Files{"b.tf": "provider \"kubernetes\" {}\n"}, nil, exit.Failure, "duplicate default"},
 		{"no requirement", testutil.Files{"terraform.tf": ""}, nil, exit.Failure, "Suggestion"},
 		{"data source takes no recipe flags", nil, []string{"--data"}, exit.Usage, "terraplus explain --data kubernetes_namespace_v1"},
+		{"count on a recipe", nil, []string{"--count", "2"}, exit.Usage, "--name does not apply"},
 		{"other source", testutil.Files{"terraform.tf": strings.Replace(testutil.Terraform, "hashicorp/", "acme/", 1)}, nil, exit.Usage, "does not exist as a resource in acme/kubernetes"},
 		{"not initialized", testutil.Files{".terraform.lock.hcl": ""}, nil, exit.Failure, "terraform init"},
 		{"untested version", testutil.Files{".terraform.lock.hcl": testutil.Lock("3.5.0")}, nil, exit.Failure, "module uses 3.5.0"},

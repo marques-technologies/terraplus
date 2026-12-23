@@ -164,12 +164,15 @@ func (m *Module) addFile(name string, src []byte) error {
 		case b.Type == "variable" && len(b.Labels) == 1:
 			m.declared["var."+b.Labels[0]] = true
 		case b.Type == "data" && len(b.Labels) == 2:
+			_, count := b.Body.Attributes["count"]
+			_, forEach := b.Body.Attributes["for_each"]
 			m.declared["data."+b.Labels[0]+"."+b.Labels[1]] = true
 			m.DataSources = append(m.DataSources, Resource{
-				Type:   b.Labels[0],
-				Name:   b.Labels[1],
-				Pos:    pos,
-				Source: src[b.TypeRange.Start.Byte:b.CloseBraceRange.End.Byte],
+				Type:     b.Labels[0],
+				Name:     b.Labels[1],
+				Pos:      pos,
+				Source:   src[b.TypeRange.Start.Byte:b.CloseBraceRange.End.Byte],
+				Multiple: count || forEach,
 			})
 		case b.Type == "locals":
 			for name := range b.Body.Attributes {
@@ -341,21 +344,47 @@ func (m *Module) Labels(resourceType string) []string {
 	return out
 }
 
-// CheckReferences rejects references in HCL to things the module does not declare.
+// CheckReferences rejects references in HCL to things the module does not declare, and
+// count or each outside a block that has the matching argument.
 func (m *Module) CheckReferences(content []byte) error {
 	f, diags := hclsyntax.ParseConfig(content, "", hcl.InitialPos)
 	if diags.HasErrors() {
 		return exit.Failuref("the generated HCL is invalid: %s", diags.Error())
 	}
-	var err error
-	hclsyntax.VisitAll(f.Body.(*hclsyntax.Body), func(n hclsyntax.Node) hcl.Diagnostics {
-		// A for expression defines its own names, so leave those to terraform validate.
-		if e, ok := n.(*hclsyntax.ScopeTraversalExpr); ok && err == nil {
-			err = m.checkReference(e.Traversal)
-		}
-		return nil
-	})
-	return err
+	var first *hclsyntax.ScopeTraversalExpr
+	var found error
+	for _, b := range f.Body.(*hclsyntax.Body).Blocks {
+		count, forEach := b.Body.Attributes["count"], b.Body.Attributes["for_each"]
+		hclsyntax.VisitAll(b.Body, func(n hclsyntax.Node) hcl.Diagnostics {
+			// A for expression defines its own names, so leave those to terraform validate.
+			e, ok := n.(*hclsyntax.ScopeTraversalExpr)
+			if !ok {
+				return nil
+			}
+			at := e.Range().Start.Byte
+			// count and for_each are decided before there are instances.
+			meta := within(count, at) || within(forEach, at)
+			var err error
+			switch root := e.Traversal.RootName(); {
+			case root == "count" && (count == nil || meta):
+				err = exit.Usagef("count is only available in the fields of a block with count: use --count")
+			case root == "each" && (forEach == nil || meta):
+				err = exit.Usagef("each is only available in the fields of a block with for_each: use --for-each")
+			default:
+				err = m.checkReference(e.Traversal)
+			}
+			// Attributes are visited in any order: report the first one in the file.
+			if err != nil && (first == nil || at < first.Range().Start.Byte) {
+				first, found = e, err
+			}
+			return nil
+		})
+	}
+	return found
+}
+
+func within(a *hclsyntax.Attribute, at int) bool {
+	return a != nil && at >= a.SrcRange.Start.Byte && at < a.SrcRange.End.Byte
 }
 
 func (m *Module) checkReference(t hcl.Traversal) error {
@@ -370,22 +399,22 @@ func (m *Module) checkReference(t hcl.Traversal) error {
 	root := t.RootName()
 	address := root + "." + part(1)
 	switch root {
-	case "path", "terraform":
+	case "path", "terraform", "count", "each":
 		return nil
-	case "each", "count", "self":
-		return exit.Usagef("%s is not available here: terraplus does not generate count or for_each", root)
+	case "self":
+		return exit.Usagef("self is not available here")
 	case "var", "local", "module":
 	case "data":
 		address += "." + part(2)
+		if r, ok := m.FindData(part(1), part(2)); ok {
+			return oneInstance(r, "data."+r.Address(), t, 3)
+		}
 	default:
 		if !strings.Contains(root, "_") && len(t) < 3 {
 			return nil // a name of a for expression; terraform validate checks it
 		}
 		if r, ok := m.Find(root, part(1)); ok {
-			if _, indexed := at(t, 2).(hcl.TraverseIndex); r.Multiple && len(t) > 2 && !indexed {
-				return exit.Usagef("%s at %s uses count or for_each, and terraplus does not guess which instance to use", r.Address(), r.Pos)
-			}
-			return nil
+			return oneInstance(r, r.Address(), t, 2)
 		}
 		found := "none"
 		if list := m.Labels(root); len(list) > 0 {
@@ -395,6 +424,15 @@ func (m *Module) checkReference(t hcl.Traversal) error {
 	}
 	if !m.declared[address] {
 		return exit.Usagef("%s is not declared in this module", address)
+	}
+	return nil
+}
+
+// oneInstance rejects reading an attribute of a block with several instances without
+// saying which one. next is the position after the address.
+func oneInstance(r Resource, address string, t hcl.Traversal, next int) error {
+	if _, indexed := at(t, next).(hcl.TraverseIndex); r.Multiple && len(t) > next && !indexed {
+		return exit.Usagef("%[1]s at %[2]s uses count or for_each, and terraplus does not guess which instance to use: give one, as %[1]s[0] or %[1]s[\"key\"]", address, r.Pos)
 	}
 	return nil
 }

@@ -28,6 +28,19 @@ It goes to `data_TYPE.tf`, without the provider in the name, or to `main.tf` whe
 The schema rarely marks what is needed to find the object, so check it with `terraform validate` and `terraform plan`.
 Guided `new` does not offer data sources yet.
 
+## Several instances
+
+`--count` and `--for-each` take an expression and give the block several instances. `--expr` can then use `count.index`,
+or `each.key` and `each.value`:
+
+```sh
+terraplus add aws_subnet --label a --count 2 --expr vpc_id=aws_vpc.main.id --expr 'cidr_block="10.0.${count.index}.0/24"'
+terraplus add aws_s3_bucket --label logs --for-each 'toset(["app", "db"])' --expr 'bucket="logs-${each.key}"'
+```
+
+To use one of them, say which: `aws_subnet.a[0].id` or `aws_s3_bucket.logs["app"].id`. `aws_subnet.a[*].id` lists them all
+with `count`. The guided forms do not ask for either argument, and `dynamic` blocks are not generated.
+
 ## Coding agents
 
 `terraplus mcp` is a [Model Context Protocol](https://modelcontextprotocol.io/) server, so an agent reads the
@@ -36,7 +49,7 @@ writes files. Its tools are:
 
 - `search` and `explain`, as in the terminal.
 - `preview_add`: the block, the file it belongs in and any conflict, with the rules of `add`. It takes `type`, `label`,
-  `set`, `expr`, `out` and `data`, like the flags. The Kubernetes recipes are not available here. When the resource refers to
+  `set`, `expr`, `out`, `data`, `count` and `for_each`, like the flags. The Kubernetes recipes are not available here. When the resource refers to
   others that are also new, `before` lists them in the order to create them, with the same arguments, and the answer
   previews all of them.
 

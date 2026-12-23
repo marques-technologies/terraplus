@@ -44,7 +44,8 @@ func CheckLabel(s string) error {
 type Generic struct {
 	Resource, Label string
 	Settings        []build.Setting
-	Data            bool // a data source, which only reads
+	Data            bool   // a data source, which only reads
+	Count, ForEach  string // expressions; at most one is set
 }
 
 func (g Generic) Type() string       { return g.Resource }
@@ -76,6 +77,9 @@ func (g Generic) HCL(_ string, block *tfjson.SchemaBlock) ([]byte, error) {
 		keyword = "data"
 	}
 	body := f.Body().AppendNewBlock(keyword, []string{g.Resource, g.Label}).Body()
+	if err := build.Repeat(body, g.Count, g.ForEach); err != nil {
+		return nil, err
+	}
 	if err := build.Write(body, block, g.Settings); err != nil {
 		return nil, err
 	}
@@ -86,6 +90,16 @@ func (g Generic) Summary(source, version string, block *tfjson.SchemaBlock) []st
 	out := []string{fmt.Sprintf("%q identifies the block in the module.", g.Label)}
 	if g.Data {
 		out = append(out, fmt.Sprintf("A data source only reads. Refer to it as data.%s.%s.", g.Resource, g.Label))
+	}
+	address := g.Resource + "." + g.Label
+	if g.Data {
+		address = "data." + address
+	}
+	switch {
+	case g.Count != "":
+		out = append(out, fmt.Sprintf("It has several instances. Refer to one as %s[0].", address))
+	case g.ForEach != "":
+		out = append(out, fmt.Sprintf("It has several instances. Refer to one as %s[\"key\"].", address))
 	}
 	if note := build.NullNote(block, g.Settings); note != "" {
 		out = append(out, note)
