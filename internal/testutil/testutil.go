@@ -1,5 +1,6 @@
-// Package testutil builds temporary modules for tests, backed by a slice of the
-// real hashicorp/kubernetes 3.6.0 schema.
+// Package testutil builds temporary modules for tests, backed by slices of the real
+// schemas of hashicorp/kubernetes 3.6.0, hashicorp/aws 6.75.0 and
+// cloudflare/cloudflare 5.30.0.
 package testutil
 
 import (
@@ -12,8 +13,8 @@ import (
 	"github.com/marques-technologies/terraplus/internal/schema"
 )
 
-//go:embed testdata/kubernetes-3.6.0.json
-var kubernetes []byte
+//go:embed testdata/schemas.json
+var schemas []byte
 
 const Terraform = `terraform {
   required_providers {
@@ -74,9 +75,40 @@ func Lock(version string) string {
 	return "provider \"registry.terraform.io/hashicorp/kubernetes\" {\n  version = \"" + version + "\"\n}\n"
 }
 
+// Cloud is a module with AWS and Cloudflare, and an existing VPC and variable.
+var Cloud = Files{
+	"terraform.tf": `terraform {
+  required_providers {
+    aws = {
+      source = "hashicorp/aws"
+    }
+    cloudflare = {
+      source = "cloudflare/cloudflare"
+    }
+  }
+}
+`,
+	"providers.tf": "provider \"aws\" {}\n",
+	"network.tf": `resource "aws_vpc" "main" {
+  cidr_block = "10.0.0.0/16"
+}
+
+variable "db_password" {
+  sensitive = true
+}
+`,
+	".terraform.lock.hcl": `provider "registry.terraform.io/hashicorp/aws" {
+  version = "6.75.0"
+}
+provider "registry.terraform.io/cloudflare/cloudflare" {
+  version = "5.30.0"
+}
+`,
+}
+
 // Runner returns the recorded schema instead of running Terraform.
 func Runner(context.Context, string, *schema.Lock) ([]byte, error) {
-	return kubernetes, nil
+	return schemas, nil
 }
 
 // Snapshot returns every file under dir with its content.

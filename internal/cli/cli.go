@@ -2,7 +2,6 @@
 package cli
 
 import (
-	"bufio"
 	"context"
 	"errors"
 	"fmt"
@@ -11,32 +10,45 @@ import (
 	"os/signal"
 	"runtime/debug"
 	"strings"
+	"syscall"
 	"text/tabwriter"
 
 	"github.com/marques-technologies/terraplus/internal/exit"
+	"github.com/marques-technologies/terraplus/internal/registry"
 	"github.com/marques-technologies/terraplus/internal/schema"
+	"github.com/marques-technologies/terraplus/internal/terraform"
+	"github.com/marques-technologies/terraplus/internal/text"
+	"github.com/marques-technologies/terraplus/internal/ui"
+	"github.com/marques-technologies/terraplus/internal/wizard"
 	"github.com/spf13/cobra"
 	"golang.org/x/term"
 )
 
 type app struct {
-	in          *bufio.Reader
-	out, err    io.Writer
-	interactive bool
-	run         schema.Runner
-	dir         string
+	out, err io.Writer
+	run      schema.Runner
+	wizard   wizard.New // terminal, output and schema are filled in by the command
+	ui       ui.UI      // nil without an interactive terminal
+	dir      string
 }
 
 // Main runs the CLI and returns the exit code.
 func Main(args []string, stdin *os.File, stdout, stderr io.Writer) int {
-	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt)
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM, syscall.SIGHUP)
 	defer stop()
 	a := &app{
-		in:          bufio.NewReader(stdin),
-		out:         stdout,
-		err:         stderr,
-		interactive: term.IsTerminal(int(stdin.Fd())),
-		run:         schema.Terraform,
+		out: stdout,
+		err: stderr,
+		run: schema.Terraform,
+		wizard: wizard.New{
+			Registry:  registry.Default(),
+			Available: func() error { _, err := terraform.Find(); return err },
+			Install:   terraform.Init,
+			Validate:  terraform.Validate,
+		},
+	}
+	if out, ok := stdout.(*os.File); ok && term.IsTerminal(int(stdin.Fd())) && term.IsTerminal(int(out.Fd())) {
+		a.ui = ui.Terminal{In: stdin, Out: out}
 	}
 	return a.execute(ctx, args)
 }
@@ -51,7 +63,7 @@ func (a *app) execute(ctx context.Context, args []string) int {
 	if err == nil {
 		return exit.OK
 	}
-	fmt.Fprintf(a.err, "error: %s\n", clean(err.Error()))
+	fmt.Fprintf(a.err, "error: %s\n", text.Clean(err.Error()))
 	var e *exit.Error
 	if !started && !errors.As(err, &e) {
 		return exit.Usage
@@ -62,12 +74,13 @@ func (a *app) execute(ctx context.Context, args []string) int {
 func (a *app) root(started *bool) *cobra.Command {
 	root := &cobra.Command{
 		Use:   "terraplus",
-		Short: "Look up and preview Terraform resources in the terminal",
-		Long: `terra+ looks up the resources of the provider version your module uses and
-previews the HCL of a new resource.
+		Short: "Look up and generate Terraform resources in the terminal",
+		Long: `terra+ looks up the resources of the providers your module uses, and generates the
+HCL of new ones. It works with any provider of the Terraform Registry.
 
-Files are created only with --write, and existing ones are never changed. No command
-runs a plan or applies anything. Lookups start the installed in .terraform: use it in directories you trust.`,
+Files are created only after you confirm or with --write, and existing ones are never
+changed. No command runs a plan or applies anything. Lookups start the plugins
+installed in .terraform: use it in directories you trust.`,
 		Version:           version(),
 		SilenceErrors:     true,
 		SilenceUsage:      true,
@@ -158,26 +171,6 @@ func (a *app) explain() *cobra.Command {
 	return cmd
 }
 
-// readLine reads one answer and gives up when ctx is canceled. The pending read
-// is left behind: the process is about to exit.
-func readLine(ctx context.Context, in *bufio.Reader) (string, error) {
-	type answer struct {
-		line string
-		err  error
-	}
-	ch := make(chan answer, 1)
-	go func() {
-		line, err := in.ReadString('\n')
-		ch <- answer{line, err}
-	}()
-	select {
-	case <-ctx.Done():
-		return "", ctx.Err()
-	case a := <-ch:
-		return a.line, a.err
-	}
-}
-
 func exactArgs(name string) cobra.PositionalArgs {
 	return func(_ *cobra.Command, args []string) error {
 		if len(args) != 1 || strings.TrimSpace(args[0]) == "" {
@@ -186,8 +179,6 @@ func exactArgs(name string) cobra.PositionalArgs {
 		return nil
 	}
 }
-
-func shortSource(s string) string { return strings.TrimPrefix(s, "registry.terraform.io/") }
 
 func version() string {
 	if info, ok := debug.ReadBuildInfo(); ok && info.Main.Version != "" {

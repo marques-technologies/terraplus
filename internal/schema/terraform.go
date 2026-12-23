@@ -1,17 +1,15 @@
 package schema
 
 import (
-	"bytes"
 	"context"
 	"errors"
 	"fmt"
 	"os"
-	"os/exec"
 	"path/filepath"
-	"strings"
 
 	"github.com/hashicorp/hcl/v2/hclwrite"
 	"github.com/marques-technologies/terraplus/internal/exit"
+	"github.com/marques-technologies/terraplus/internal/terraform"
 	"github.com/zclconf/go-cty/cty"
 )
 
@@ -24,13 +22,6 @@ type Runner func(ctx context.Context, dir string, lock *Lock) ([]byte, error)
 // Inside the module, the same command would also load the backend and the state,
 // which terraplus promises not to read. The resulting schema is the same.
 func Terraform(ctx context.Context, dir string, lock *Lock) ([]byte, error) {
-	bin, err := exec.LookPath("terraform")
-	if err != nil {
-		return nil, exit.Failuref("terraform not found in PATH. Install it from https://developer.hashicorp.com/terraform/install")
-	}
-	if bin, err = filepath.Abs(bin); err != nil {
-		return nil, err
-	}
 	plugins, err := pluginDir(dir)
 	if err != nil {
 		return nil, err
@@ -50,19 +41,11 @@ func Terraform(ctx context.Context, dir string, lock *Lock) ([]byte, error) {
 		return nil, exit.Failuref("could not prepare the query: %v", err)
 	}
 
-	var stdout, stderr bytes.Buffer
-	cmd := exec.CommandContext(ctx, bin, "providers", "schema", "-json")
-	cmd.Dir = tmp
-	cmd.Env = environ()
-	cmd.Stdout, cmd.Stderr = &stdout, &stderr
-	if err := cmd.Run(); err != nil {
-		if ctx.Err() != nil {
-			return nil, exit.Failuref("canceled")
-		}
-		return nil, exit.Failuref("terraform providers schema failed (%v):\n%s\n%s",
-			err, strings.TrimSpace(stderr.String()), initHint)
+	out, err := terraform.Run(ctx, tmp, "providers", "schema", "-json")
+	if err != nil {
+		return nil, exit.Failuref("%v\n%s", err, initHint)
 	}
-	return stdout.Bytes(), nil
+	return out, nil
 }
 
 func pluginDir(dir string) (string, error) {
@@ -81,19 +64,6 @@ func pluginDir(dir string) (string, error) {
 		return "", exit.Failuref("the locked providers are not installed in this module.\n%s", initHint)
 	}
 	return p, nil
-}
-
-// environ drops what would change the output or point back at the module.
-func environ() []string {
-	env := []string{"TF_IN_AUTOMATION=1", "CHECKPOINT_DISABLE=1", "NO_COLOR=1"}
-	for _, kv := range os.Environ() {
-		key, _, _ := strings.Cut(kv, "=")
-		if key == "TF_DATA_DIR" || key == "TF_WORKSPACE" || strings.HasPrefix(key, "TF_CLI_ARGS") {
-			continue
-		}
-		env = append(env, kv)
-	}
-	return env
 }
 
 func requirements(lock *Lock) []byte {

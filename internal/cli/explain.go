@@ -5,17 +5,15 @@ import (
 	"io"
 	"sort"
 	"strings"
-	"unicode"
 
-	"github.com/hashicorp/hcl/v2/ext/typeexpr"
 	tfjson "github.com/hashicorp/terraform-json"
+	"github.com/marques-technologies/terraplus/internal/build"
 	"github.com/marques-technologies/terraplus/internal/exit"
 	"github.com/marques-technologies/terraplus/internal/module"
 	"github.com/marques-technologies/terraplus/internal/recipe"
 	"github.com/marques-technologies/terraplus/internal/schema"
+	"github.com/marques-technologies/terraplus/internal/text"
 )
-
-const noDescription = "(no description in the schema)"
 
 // explain prints a block and opens one level of nested blocks. Deeper ones stay
 // reachable by path, so they do not bury the decisions that matter.
@@ -40,7 +38,7 @@ func explain(w io.Writer, e schema.Entry, path string) error {
 	if e.Block.Deprecated {
 		fmt.Fprintln(w, "DEPRECATED by the provider")
 	}
-	fmt.Fprintf(w, "\n%s\n", describe(desc))
+	fmt.Fprintf(w, "\n%s\n", text.Describe(desc))
 
 	if path == "" && e.Kind == schema.Managed && e.Source == module.KubernetesSource {
 		if notes := recipe.Notes(e.Type); len(notes) > 0 {
@@ -117,18 +115,11 @@ func printAttribute(w io.Writer, name string, a *tfjson.SchemaAttribute, indent 
 	if len(marks) > 0 {
 		suffix = " [" + strings.Join(marks, ", ") + "]"
 	}
-	fmt.Fprintf(w, "%s%s: %s%s\n", indent, name, typeOf(a), suffix)
-	fmt.Fprintf(w, "%s    %s\n", indent, describe(a.Description))
+	fmt.Fprintf(w, "%s%s: %s%s\n", indent, name, build.TypeOf(a), suffix)
+	fmt.Fprintf(w, "%s    %s\n", indent, text.Describe(a.Description))
 	if a.AttributeNestedType != nil {
 		printFields(w, a.AttributeNestedType.Attributes, nil, "", indent+"    ", false)
 	}
-}
-
-func typeOf(a *tfjson.SchemaAttribute) string {
-	if a.AttributeNestedType != nil {
-		return "nested object (" + string(a.AttributeNestedType.NestingMode) + ")"
-	}
-	return typeexpr.TypeString(a.AttributeType)
 }
 
 func printNested(w io.Writer, name string, nb *tfjson.SchemaBlockType, path, indent string, expand bool) {
@@ -140,7 +131,7 @@ func printNested(w io.Writer, name string, nb *tfjson.SchemaBlockType, path, ind
 	if nb.Block == nil {
 		return
 	}
-	fmt.Fprintf(w, "%s    %s\n", indent, describe(nb.Block.Description))
+	fmt.Fprintf(w, "%s    %s\n", indent, text.Describe(nb.Block.Description))
 	if expand {
 		printFields(w, nb.Block.Attributes, nb.Block.NestedBlocks, full, indent+"    ", false)
 		return
@@ -162,24 +153,6 @@ func cardinality(nb *tfjson.SchemaBlockType) string {
 		return fmt.Sprintf("at most %d", nb.MaxItems)
 	}
 	return "count not stated in the schema"
-}
-
-func describe(s string) string {
-	if s = strings.Join(strings.Fields(clean(s)), " "); s == "" {
-		return noDescription
-	}
-	return s
-}
-
-// clean drops control characters, so text from providers and files cannot drive the
-// terminal.
-func clean(s string) string {
-	return strings.Map(func(r rune) rune {
-		if unicode.IsControl(r) && r != '\n' && r != '\t' {
-			return -1
-		}
-		return r
-	}, s)
 }
 
 func names(m map[string]*tfjson.SchemaBlockType) string {

@@ -1,35 +1,49 @@
 # Architecture
 
 ```text
-cmd/terraplus → internal/cli → internal/proposal → internal/module   (declarations in the module)
-                             │                   → internal/recipe   (HCL and editorial notes)
-                             │                   → internal/schema   (lock file and provider schema)
-                             │                   → internal/write    (new files only)
-                             └→ internal/scaffold → internal/write   (first files of a module)
+cmd/terraplus → cli ─┬→ wizard → ui          questions in the terminal
+                     │     ├───→ registry    provider names and versions
+                     │     └───→ scaffold    first files of a module
+                     └→ proposal ─┬→ module  declarations and references in the module
+                                  ├→ schema  lock file and provider schema → terraform
+                                  ├→ recipe  choices of a resource → build  HCL from a schema
+                                  └→ write   new files only
 ```
 
-| Package | Responsibility |
+| Package (`internal/`) | Responsibility |
 | --- | --- |
-| `internal/cli` | Commands, questions, output and exit codes |
-| `internal/proposal` | Joins the others and applies the conflict rules. Shared by any future interface |
-| `internal/module` | Reads the top-level `.tf` files, keeps an inventory with file and line, picks the destination file |
-| `internal/schema` | Reads `.terraform.lock.hcl`, runs `terraform providers schema -json`, searches the result |
-| `internal/recipe` | Reviewed recipes: validation, HCL, tested versions and notes |
-| `internal/scaffold` | Files and destination rules of `new` |
-| `internal/write` | The only package that creates files: exclusive creation, no links, no deletion |
-| `internal/exit` | Exit codes 0 to 3 and errors that carry them |
-| `internal/testutil` | Temporary modules and a slice of the real schema, for tests |
+| `cli` | Commands, output and exit codes |
+| `wizard` | Which questions to ask, for `new` and for the resource forms that `add` shares |
+| `ui` | Lists with search and forms. `uitest` answers from a script, for tests |
+| `proposal` | Joins the others and applies the conflict rules. Shared by any future interface |
+| `module` | Reads the top-level `.tf` files, checks providers and references, picks the destination file |
+| `schema` | Reads `.terraform.lock.hcl`, gets the provider schema, searches it |
+| `build` | Turns settings such as `tags.Env=dev` into HCL for any schema block, and lists what is missing |
+| `recipe` | The generic recipe for any resource and the reviewed Kubernetes ones |
+| `scaffold` | Files and destination rules of `new` |
+| `registry` | Reads registry.terraform.io |
+| `terraform` | Runs `init`, `validate` and `providers schema` in temporary directories |
+| `write` | The only package that creates files: exclusive creation, no links, no deletion |
+| `text`, `exit`, `testutil` | Safe text for the terminal, exit codes, test modules with slices of real schemas |
 
 ## What `add` does
 
-1. Validate the arguments, or ask for the missing ones in a terminal.
-2. Read the module. Stop on invalid syntax, override files, JSON, aliased providers or a missing requirement.
-3. Look for the address in every file. The same block after formatting means no change; anything else is a conflict.
-4. Pick the file: `main.tf` for the first resource when it is free, otherwise the thematic file or `--out`.
-5. Read the locked version and the schema, and check them against the versions the recipe was tested with.
-6. Parse the generated text again and print it. Without `--write`, stop here.
-7. With `--write`, read the module again and cancel if any configuration file or the lock file changed since step 2. Then
-   create the file exclusively, so a file that appears at the last moment is never overwritten.
+1. Read the module. Stop on invalid syntax, override files, JSON, a missing requirement, or a provider with only aliases.
+2. Read the locked version and the schema of the resource type.
+3. Take the choices from arguments or forms, and generate the block.
+4. Check that every reference in it is declared in the module.
+5. Look for the address in every file. The same block after formatting means no change; anything else is a conflict.
+6. Pick the file: `main.tf` for the first resource when it is free, otherwise the thematic file or `--out`. Show the result.
+7. With `--write` or a confirmation, read the module again and cancel if any configuration file or the lock file changed
+   since step 1. Then create the file exclusively, so a file that appears at the last moment is never overwritten.
+
+## What guided `new` does
+
+1. Choose providers and versions, and ask before downloading them.
+2. Run `terraform init` in a temporary directory next to the destination, and load the schemas.
+3. Ask the provider settings and the resources. Sensitive fields become variables.
+4. Run `terraform validate` in the temporary directory, show the files and ask for confirmation.
+5. Create the files and move the installed providers to the module, so it does not need another `init`.
 
 ## Files terraplus reads
 

@@ -20,9 +20,11 @@ import (
 )
 
 const (
-	KubernetesSource = "registry.terraform.io/hashicorp/kubernetes"
-	mainFile         = "main.tf"
-	lockFile         = ".terraform.lock.hcl"
+	KubernetesSource = Registry + "hashicorp/kubernetes"
+	// Registry is the default registry, which sources usually leave out.
+	Registry = "registry.terraform.io/"
+	mainFile = "main.tf"
+	lockFile = ".terraform.lock.hcl"
 )
 
 // Pos points at a place in a module file.
@@ -66,6 +68,7 @@ type Module struct {
 	Providers    []Provider
 	hasCalls     bool
 	unsupported  []string
+	declared     map[string]bool // var.x, local.x, module.x, data.t.x
 	fingerprint  hash.Hash
 }
 
@@ -76,7 +79,7 @@ func Load(dir string) (*Module, error) {
 	if err != nil {
 		return nil, exit.Failuref("could not read the module: %v", err)
 	}
-	m := &Module{Dir: dir, fingerprint: sha256.New()}
+	m := &Module{Dir: dir, fingerprint: sha256.New(), declared: map[string]bool{}}
 	if lock, err := os.ReadFile(filepath.Join(dir, lockFile)); err == nil {
 		m.record(lockFile, lock)
 	}
@@ -145,8 +148,17 @@ func (m *Module) addFile(name string, src []byte) error {
 				Source:   src[b.TypeRange.Start.Byte:b.CloseBraceRange.End.Byte],
 				Multiple: count || forEach,
 			})
-		case b.Type == "module":
+		case b.Type == "module" && len(b.Labels) == 1:
 			m.hasCalls = true
+			m.declared["module."+b.Labels[0]] = true
+		case b.Type == "variable" && len(b.Labels) == 1:
+			m.declared["var."+b.Labels[0]] = true
+		case b.Type == "data" && len(b.Labels) == 2:
+			m.declared["data."+b.Labels[0]+"."+b.Labels[1]] = true
+		case b.Type == "locals":
+			for name := range b.Body.Attributes {
+				m.declared["local."+name] = true
+			}
 		case b.Type == "provider" && len(b.Labels) == 1:
 			_, alias := b.Body.Attributes["alias"]
 			m.Providers = append(m.Providers, Provider{b.Labels[0], alias, pos})
@@ -219,67 +231,154 @@ func (m *Module) Find(typ, name string) (Resource, bool) {
 	return Resource{}, false
 }
 
-// CheckGeneration rejects modules outside the scope of generation: overrides, JSON,
-// Kubernetes provider aliases, or a missing requirement.
-func (m *Module) CheckGeneration() error {
+// LocalName is the provider name that Terraform infers from a resource type.
+func LocalName(resourceType string) string {
+	name, _, _ := strings.Cut(resourceType, "_")
+	return name
+}
+
+// ProviderFor returns the source of the provider that a new resource of this type
+// would use. It rejects modules outside the scope of generation: overrides, JSON,
+// aliases without a default provider, or a missing requirement.
+func (m *Module) ProviderFor(resourceType string) (string, error) {
+	local := LocalName(resourceType)
+	if local == "terraform" {
+		return "", exit.Usagef("%s belongs to the provider built into Terraform, which is not supported yet", resourceType)
+	}
 	problems := append([]string(nil), m.unsupported...)
 	var found *Requirement
 	for i, r := range m.Requirements {
+		if r.LocalName != local {
+			continue
+		}
+		if found != nil {
+			problems = append(problems, fmt.Sprintf("%s: duplicate requirement for provider %q", r.Pos, local))
+			continue
+		}
+		found = &m.Requirements[i]
+	}
+	defaults, alias := 0, ""
+	if found != nil && found.Aliases {
+		alias = found.Pos.String()
+	}
+	for _, p := range m.Providers {
 		switch {
-		case r.LocalName == "kubernetes" && r.Source != KubernetesSource:
-			problems = append(problems, fmt.Sprintf("%s: the local name \"kubernetes\" points at %s", r.Pos, r.Source))
-		case r.LocalName == "kubernetes" && found != nil:
-			problems = append(problems, fmt.Sprintf("%s: duplicate Kubernetes provider requirement", r.Pos))
-		case r.LocalName == "kubernetes":
-			found = &m.Requirements[i]
-			if r.Aliases {
-				problems = append(problems, fmt.Sprintf("%s: configuration_aliases on the Kubernetes provider", r.Pos))
+		case p.LocalName != local:
+		case p.Alias:
+			alias = p.Pos.String()
+		default:
+			if defaults++; defaults > 1 {
+				problems = append(problems, fmt.Sprintf("%s: duplicate default provider %q", p.Pos, local))
 			}
-		case r.Source == KubernetesSource:
-			problems = append(problems, fmt.Sprintf("%s: Kubernetes provider under another local name (%q)", r.Pos, r.LocalName))
 		}
 	}
-	defaults := 0
-	for _, p := range m.Providers {
-		if p.LocalName != "kubernetes" {
-			continue
-		}
-		if p.Alias {
-			problems = append(problems, fmt.Sprintf("%s: aliased Kubernetes provider", p.Pos))
-			continue
-		}
-		if defaults++; defaults > 1 {
-			problems = append(problems, fmt.Sprintf("%s: duplicate default Kubernetes provider", p.Pos))
-		}
+	if alias != "" && defaults == 0 {
+		problems = append(problems, fmt.Sprintf("%s: provider %q is aliased and has no default configuration", alias, local))
 	}
 	if len(problems) > 0 {
-		return exit.Failuref("this module uses structures that generation does not support yet:\n  - %s",
+		return "", exit.Failuref("this module uses structures that generation does not support yet:\n  - %s",
 			strings.Join(problems, "\n  - "))
 	}
 	if found == nil {
-		return exit.Failuref(`the module does not declare the Kubernetes provider in required_providers.
+		return "", exit.Failuref(`the module does not declare the provider %[1]q in required_providers.
 Suggestion to review and add to the terraform block by hand:
 
   required_providers {
-    kubernetes = {
-      source  = "hashicorp/kubernetes"
-      version = "3.6.0"
+    %[1]s = {
+      source  = "hashicorp/%[1]s"
+      version = "X.Y.Z"
     }
   }
 
-Then run terraform init.`)
+Check the source and pick a version at https://registry.terraform.io/browse/providers. Then run terraform init.`, local)
 	}
-	return nil
+	return found.Source, nil
 }
 
-// HasDefaultKubernetes reports whether there is a provider "kubernetes" block without an alias.
-func (m *Module) HasDefaultKubernetes() bool {
+// HasDefaultProvider reports whether there is a provider block without an alias.
+func (m *Module) HasDefaultProvider(local string) bool {
 	for _, p := range m.Providers {
-		if p.LocalName == "kubernetes" && !p.Alias {
+		if p.LocalName == local && !p.Alias {
 			return true
 		}
 	}
 	return false
+}
+
+// Labels lists the resources of a type that have a single instance.
+func (m *Module) Labels(resourceType string) []string {
+	var out []string
+	for _, r := range m.Resources {
+		if r.Type == resourceType && !r.Multiple {
+			out = append(out, r.Name)
+		}
+	}
+	return out
+}
+
+// CheckReferences rejects references in HCL to things the module does not declare.
+func (m *Module) CheckReferences(content []byte) error {
+	f, diags := hclsyntax.ParseConfig(content, "", hcl.InitialPos)
+	if diags.HasErrors() {
+		return exit.Failuref("the generated HCL is invalid: %s", diags.Error())
+	}
+	var err error
+	hclsyntax.VisitAll(f.Body.(*hclsyntax.Body), func(n hclsyntax.Node) hcl.Diagnostics {
+		// A for expression defines its own names, so leave those to terraform validate.
+		if e, ok := n.(*hclsyntax.ScopeTraversalExpr); ok && err == nil {
+			err = m.checkReference(e.Traversal)
+		}
+		return nil
+	})
+	return err
+}
+
+func (m *Module) checkReference(t hcl.Traversal) error {
+	part := func(i int) string {
+		if i < len(t) {
+			if a, ok := t[i].(hcl.TraverseAttr); ok {
+				return a.Name
+			}
+		}
+		return ""
+	}
+	root := t.RootName()
+	address := root + "." + part(1)
+	switch root {
+	case "path", "terraform":
+		return nil
+	case "each", "count", "self":
+		return exit.Usagef("%s is not available here: terraplus does not generate count or for_each", root)
+	case "var", "local", "module":
+	case "data":
+		address += "." + part(2)
+	default:
+		if !strings.Contains(root, "_") && len(t) < 3 {
+			return nil // a name of a for expression; terraform validate checks it
+		}
+		if r, ok := m.Find(root, part(1)); ok {
+			if _, indexed := at(t, 2).(hcl.TraverseIndex); r.Multiple && len(t) > 2 && !indexed {
+				return exit.Usagef("%s at %s uses count or for_each, and terraplus does not guess which instance to use", r.Address(), r.Pos)
+			}
+			return nil
+		}
+		found := "none"
+		if list := m.Labels(root); len(list) > 0 {
+			found = strings.Join(list, ", ")
+		}
+		return exit.Usagef("%s is not declared in this module. Resources of that type that can be used: %s", address, found)
+	}
+	if !m.declared[address] {
+		return exit.Usagef("%s is not declared in this module", address)
+	}
+	return nil
+}
+
+func at(t hcl.Traversal, i int) hcl.Traverser {
+	if i < len(t) {
+		return t[i]
+	}
+	return nil
 }
 
 // Destination is the file chosen for a new block.

@@ -33,12 +33,35 @@ func must(t *testing.T, dir, name string, args ...string) string {
 	return out
 }
 
-func TestModuleFlow(t *testing.T) {
+func binary(t *testing.T) string {
+	t.Helper()
 	bin := filepath.Join(t.TempDir(), "terraplus")
 	must(t, "..", "go", "build", "-o", bin, "./cmd/terraplus")
+	return bin
+}
+
+// Resources without a recipe, straight from the schema: blocks, nested objects, types
+// and references between providers.
+func TestAnyProvider(t *testing.T) {
+	t.Parallel()
+	bin, parent := binary(t), testutil.Dir(t)
+	must(t, parent, bin, "new", "infra", "--provider", "hashicorp/helm@3.3.0", "--provider", "hashicorp/random@3.9.1", "--write")
+	dir := filepath.Join(parent, "infra")
+	must(t, dir, "terraform", "init", "-backend=false", "-input=false")
+	must(t, dir, bin, "add", "random_password", "--label", "db", "--set", "length=20", "--set", "keepers.a=1", "--write")
+	must(t, dir, bin, "add", "helm_release", "--label", "web", "--set", "name=web", "--set", "chart=nginx", "--set", "timeout=60",
+		"--set", "set[0].name=a", "--set", "set[0].value=b", "--expr", "description=random_password.db.id", "--set", "postrender.binary_path=x", "--write")
+	must(t, dir, "terraform", "fmt", "-check")
+	must(t, dir, "terraform", "validate")
+}
+
+func TestKubernetesFlow(t *testing.T) {
+	t.Parallel()
+	bin := binary(t)
 
 	parent := testutil.Dir(t)
-	must(t, parent, bin, "new", "infra", "--version", "3.6.0", "--context", "kind-dev", "--write")
+	must(t, parent, bin, "new", "infra",
+		"--provider", "hashicorp/kubernetes@3.6.0", "--context", "kind-dev", "--write")
 	dir := filepath.Join(parent, "infra")
 	must(t, dir, "terraform", "init", "-backend=false", "-input=false")
 
@@ -61,13 +84,17 @@ func TestModuleFlow(t *testing.T) {
 	must(t, dir, bin, append(namespace, "--write")...)
 	must(t, dir, bin, "add", "kubernetes_config_map_v1", "--label", "config", "--name", "app-config",
 		"--namespace-ref", "app", "--entry", "LOG_LEVEL=info", "--entry", "app.conf=say \"${hi}\"\nfor", "--entry", "for=x", "--write")
+	must(t, dir, bin, "add", "kubernetes_deployment_v1", "--label", "api", "--name", "custor-api", "--image", "custor/api:1.0.0",
+		"--replicas", "3", "--container-port", "8080", "--namespace-ref", "app", "--config-ref", "config", "--write")
+	must(t, dir, bin, "add", "kubernetes_service_v1", "--label", "api", "--name", "custor-api", "--deployment-ref", "api",
+		"--target-port", "8080", "--write")
 	after := testutil.Snapshot(t, dir)
 	for path, content := range before {
 		if after[path] != content {
 			t.Errorf("%s changed", path)
 		}
 	}
-	if len(after) != len(before)+2 {
+	if len(after) != len(before)+4 {
 		t.Errorf("%d files before, %d after", len(before), len(after))
 	}
 

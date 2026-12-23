@@ -17,20 +17,18 @@
   <a href="https://github.com/marques-technologies/terraplus/actions/workflows/ci.yml"><img src="https://github.com/marques-technologies/terraplus/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI"></a>
   <a href="go.mod"><img src="https://img.shields.io/github/go-mod/go-version/marques-technologies/terraplus?logo=go&logoColor=white&label=Go&color=00ADD8" alt="Go version"></a>
   <img src="https://img.shields.io/badge/Terraform-1.17.3%20tested-844FBA?logo=terraform&logoColor=white" alt="Tested with Terraform 1.17.3">
-  <img src="https://img.shields.io/badge/Kubernetes%20provider-3.6.0-326CE5?logo=kubernetes&logoColor=white" alt="Kubernetes provider 3.6.0">
+  <img src="https://img.shields.io/badge/providers-any%20in%20the%20Registry-326CE5" alt="Works with any provider in the Registry">
   <img src="https://img.shields.io/badge/HCL-v2-1450D2" alt="HCL v2">
   <img src="https://img.shields.io/badge/platform-Linux-FCC624?logo=linux&logoColor=black" alt="Tested on Linux">
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-Apache--2.0-0284C7" alt="License: Apache 2.0"></a>
 </p>
 
-Look up Terraform resources and preview new ones from the terminal, using the provider version your module actually has.
+Create Terraform modules and resources from the terminal, for **any provider in the Terraform Registry**.
 
-`terraplus` answers three questions without leaving the module's directory: which resource do I need, which choices does
-it ask for, and what would the code look like next to what I already have. It previews by default, creates files only with
-`--write`, never changes existing ones, and never runs a plan or applies anything.
+`terraplus` guides you through the choices, shows the documentation of each field from the provider version you use, writes
+plain HCL and checks it with `terraform validate`. It never changes your existing files, runs a plan or applies anything.
 
-> **Status:** not released yet. Lookup works for any installed provider. Generation covers namespaces and ConfigMaps with
-> `hashicorp/kubernetes` 3.6.0. See the [roadmap](ROADMAP.md).
+> **Status:** not released yet. See the [roadmap](ROADMAP.md).
 
 ## Quick start
 
@@ -41,61 +39,102 @@ git clone https://github.com/marques-technologies/terraplus.git
 cd terraplus && make build
 export PATH="$PWD/bin:$PATH"
 
-terraplus new infra --version 3.6.0 --context kind-dev --write
-cd infra && terraform init
-
-terraplus search namespace
-terraplus explain kubernetes_namespace_v1
-terraplus add kubernetes_namespace_v1 --label app --name custor-dev
+terraplus new infra
 ```
 
-In a module you already have, run `terraform init` and start at `search`. The last command previews `main.tf`:
+```text
+Select your providers
 
-```hcl
-resource "kubernetes_namespace_v1" "app" {
-  metadata {
-    name = "custor-dev"
-  }
-}
+  Search: kube
+
+  ❯ [x] hashicorp/kubernetes  official
+
+    1 selected
+
+  Type to search   ↑↓ Navigate   Space Select   Enter Continue   Esc Cancel
 ```
 
-`app` identifies the block in the module. `custor-dev` is the name in the cluster. Add `--write` to create the file, then a
-ConfigMap that refers to that namespace:
+Then pick the version and the resources and fill in the fields. `Ctrl+O` shows the documentation of the current field. You
+see every file before confirming:
 
-```sh
-terraplus add kubernetes_namespace_v1 --label app --name custor-dev --write
-terraplus add kubernetes_config_map_v1 --label config --name app-config \
-  --namespace-ref app --entry LOG_LEVEL=info --write
-terraform validate
-terraform plan
+```text
+✓ Providers installed
+✓ Schema loaded
+✓ Configuration generated
+✓ Terraform validation passed
+
+Generated files in infra
+
+  + terraform.tf
+  + providers.tf
+  + .gitignore
+  + namespaces.tf
+  + deployments.tf
+  + services.tf
+  + .terraform.lock.hcl
 ```
 
 ## Commands
 
 | Command | What it does |
 | --- | --- |
-| `new DIRECTORY` | Previews `terraform.tf`, `providers.tf` and `.gitignore` for a new or empty directory |
+| `new DIRECTORY` | Guided creation of a module, or from arguments with `--provider SOURCE@VERSION` |
+| `add [TYPE]` | Adds a resource of any installed provider to a module. Asks for what is missing |
 | `search FRAGMENT` | Finds resources and data sources by type, with provider and version |
 | `explain TYPE [PATH]` | Shows fields, required ones first. `PATH` opens nested blocks, such as `spec.template`; `--data` picks the data source |
-| `add kubernetes_namespace_v1` | Previews a namespace and the file it belongs in |
-| `add kubernetes_config_map_v1` | Same for a ConfigMap, with `--namespace-ref` and repeated `--entry KEY=VALUE` |
 
-`new` and `add` create files only with `--write`. In a terminal, they ask for missing arguments. `--chdir DIR` uses another
-module, and `add --out name.tf` picks the file name.
+`--chdir DIR` uses another module.
 
-If the module already declares the same address, `add` says so and points at the file and line. Exit codes are 0 for
-success, 1 for execution failures, 2 for invalid arguments and 3 for conflicts.
+### Scripts
+
+With complete arguments nothing is asked, and files are created only with `--write`:
+
+```sh
+terraplus new infra --provider hashicorp/aws@6.75.0 --write
+cd infra && terraform init
+
+terraplus add aws_vpc --label main --set cidr_block=10.0.0.0/16 --write
+terraplus add aws_subnet --label a --set cidr_block=10.0.1.0/24 --expr vpc_id=aws_vpc.main.id --write
+```
+
+- `--set FIELD=VALUE` gives a value. Use dots for blocks and maps, and `[n]` for repeated ones: `tags.Team=web`,
+  `ingress[1].from_port=443`. Lists and maps can be whole HCL values: `subnet_ids=["a", "b"]`.
+- `--expr FIELD=EXPRESSION` gives a reference or another expression, such as `aws_vpc.main.id` or `var.password`.
+
+In the guided forms, start an answer with `=` for an expression.
+
+### Kubernetes recipes
+
+Namespace, ConfigMap, Deployment and Service of `hashicorp/kubernetes` 3.6.0 also have a recipe: fewer questions, defaults,
+and links between the resources of the module.
+
+```sh
+terraplus add kubernetes_deployment_v1 --label api --name custor-api --image custor/api:1.0.0 \
+  --replicas 3 --container-port 8080 --namespace-ref app
+terraplus add kubernetes_service_v1 --label api --name custor-api --deployment-ref api --target-port 8080
+```
+
+### Conflicts and exit codes
+
+If the module already declares the same address, `add` points at the file and line. If the destination file exists, it
+prints the snippet and suggests another name. Exit codes are 0 for success, 1 for execution failures, 2 for invalid
+arguments and 3 for conflicts.
 
 ## Limits
 
-- It only creates new files. If the destination exists, it prints the snippet for you to add by hand.
+- Provider schemas can omit rules. `new` runs `terraform validate` for you; after `add`, run it yourself.
+- `add` stops on override files, JSON configuration, and providers that only have aliased configurations.
+- Data sources, `count`, `for_each`, `lifecycle` and blocks with labels are not generated yet.
+- Sensitive fields take only expressions, so their values stay out of the code. `new` declares the variables for you.
+- Large providers are slow to read: each command takes about 6 seconds with `hashicorp/aws`.
 - It does not write through symbolic links.
-- ConfigMap values are plain text. Do not use them for secrets.
-- Generation stops on override files, JSON configuration and aliased Kubernetes providers.
-- The provider schema can omit rules. `terraform validate` and `terraform plan` remain the reference.
-- Lookups start the plugins installed in `.terraform`. Use it only in directories you trust.
-- It does not read state, kubeconfig or `.tfvars`, and has no telemetry.
 - Tested on Linux only.
+
+## Privacy and safety
+
+- It does not read state, kubeconfig or `.tfvars`, and has no telemetry.
+- `new` reads provider names and versions from registry.terraform.io, and runs `terraform init` only after you agree.
+- Lookups start the plugins installed in `.terraform`. Use it only in directories you trust.
 
 ## Documentation
 

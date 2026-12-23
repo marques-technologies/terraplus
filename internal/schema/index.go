@@ -36,7 +36,8 @@ type Entry struct {
 
 // Index holds the types of every provider in the module.
 type Index struct {
-	entries []Entry
+	entries   []Entry
+	providers map[string]*tfjson.SchemaBlock
 }
 
 // Load reads the lock in dir and gets the schema through run.
@@ -57,11 +58,14 @@ func parse(raw []byte, lock *Lock) (*Index, error) {
 	if err := json.Unmarshal(raw, &doc); err != nil { // also validates format_version
 		return nil, exit.Failuref("unrecognized schema format: %v", err)
 	}
-	ix := &Index{}
+	ix := &Index{providers: map[string]*tfjson.SchemaBlock{}}
 	for _, p := range lock.Providers {
 		s, ok := doc.Schemas[p.Source]
 		if !ok || s == nil {
 			return nil, exit.Failuref("the schema returned by Terraform does not contain %s.\n%s", p.Source, initHint)
+		}
+		if s.ConfigSchema != nil && s.ConfigSchema.Block != nil {
+			ix.providers[p.Source] = s.ConfigSchema.Block
 		}
 		add := func(kind Kind, types map[string]*tfjson.Schema) {
 			for name, t := range types {
@@ -134,5 +138,30 @@ func (ix *Index) Find(typ string, kind Kind) []Entry {
 			out = append(out, e)
 		}
 	}
+	return out
+}
+
+// Provider returns the configuration schema of a provider. It is never nil.
+func (ix *Index) Provider(source string) *tfjson.SchemaBlock {
+	if b := ix.providers[source]; b != nil {
+		return b
+	}
+	return &tfjson.SchemaBlock{}
+}
+
+// Resources returns every managed resource, sorted by type.
+func (ix *Index) Resources() []Entry {
+	var out []Entry
+	for _, e := range ix.entries {
+		if e.Kind == Managed {
+			out = append(out, e)
+		}
+	}
+	sort.Slice(out, func(i, j int) bool {
+		if out[i].Type != out[j].Type {
+			return out[i].Type < out[j].Type
+		}
+		return out[i].Source < out[j].Source
+	})
 	return out
 }
