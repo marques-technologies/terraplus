@@ -42,6 +42,19 @@ func Parse(s string, expr bool) (Setting, error) {
 	return Setting{path, value, expr}, nil
 }
 
+// ParseAll reads the values of --set and --expr, in that order.
+func ParseAll(set, expr []string) ([]Setting, error) {
+	var out []Setting
+	for i, v := range slices.Concat(set, expr) {
+		s, err := Parse(v, i >= len(set))
+		if err != nil {
+			return nil, err
+		}
+		out = append(out, s)
+	}
+	return out, nil
+}
+
 // Check validates one setting on its own, ignoring what else is missing.
 func Check(b *tfjson.SchemaBlock, s Setting) error {
 	return newObject(b).set(s.Path, s.Path, s)

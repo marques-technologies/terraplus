@@ -41,7 +41,7 @@ func binary(t *testing.T) string {
 	return bin
 }
 
-// checkMCP looks a type up through the MCP server, started as a client would.
+// checkMCP uses the MCP server, started as a client would.
 func checkMCP(t *testing.T, dir, bin string) {
 	t.Helper()
 	client := mcp.NewClient(&mcp.Implementation{Name: "test", Version: "1"}, nil)
@@ -52,6 +52,11 @@ func checkMCP(t *testing.T, dir, bin string) {
 	r, err := session.CallTool(t.Context(), &mcp.CallToolParams{Name: "explain", Arguments: map[string]any{"type": "kubernetes_namespace_v1"}})
 	if err != nil || r.IsError || !strings.Contains(r.Content[0].(*mcp.TextContent).Text, "hashicorp/kubernetes 3.6.0") {
 		t.Errorf("explain: %v, %+v", err, r)
+	}
+	r, err = session.CallTool(t.Context(), &mcp.CallToolParams{Name: "preview_add", Arguments: map[string]any{
+		"type": "kubernetes_namespace_v1", "label": "app", "set": []string{"metadata.name=custor-dev"}}})
+	if err != nil || r.IsError || !strings.Contains(r.Content[0].(*mcp.TextContent).Text, "Preview of main.tf") {
+		t.Errorf("preview_add: %v, %+v", err, r)
 	}
 	if err := session.Close(); err != nil {
 		t.Errorf("the server did not stop cleanly: %v", err)

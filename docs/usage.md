@@ -16,9 +16,17 @@ The second argument of `explain` opens nested blocks. `--data` picks the data so
 
 ## Coding agents
 
-`terraplus mcp` is a [Model Context Protocol](https://modelcontextprotocol.io/) server with `search` and `explain`, so an
-agent reads the fields of the provider version you installed instead of recalling them. It serves only the module in
-`--chdir` and never writes files. Most clients take a configuration like this:
+`terraplus mcp` is a [Model Context Protocol](https://modelcontextprotocol.io/) server, so an agent reads the
+fields of the provider version you installed instead of recalling them. It serves only the module in `--chdir` and never
+writes files. Its tools are:
+
+- `search` and `explain`, as in the terminal.
+- `preview_add`: the block, the file it belongs in and any conflict, with the rules of `add`. It takes `type`, `label`,
+  `set`, `expr` and `out`, like the flags. The Kubernetes recipes are not available here.
+
+To create the file, run `terraplus add` with the same arguments and `--write`.
+
+Most clients take a configuration like this:
 
 ```json
 {

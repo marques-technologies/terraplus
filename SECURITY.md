@@ -39,8 +39,8 @@ the lock file, but the lock file comes from the module too. **Use terraplus only
 - The guided `new` reads provider names and versions from registry.terraform.io. The requests carry the name of the
   provider you chose and nothing about your module.
 - `terraplus mcp` answers the agent that started it, on standard input and output, and opens no network connection. It
-  sends what the provider schema says and error messages, which can name files of the module. Your agent may pass that on
-  to its model.
+  sends what the provider schema says, the block it previews, and messages that can name files, resources and variables
+  of the module. Your agent may pass that on to its model.
 - There is no telemetry.
 
 ## Verify a download

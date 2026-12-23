@@ -1,6 +1,6 @@
 # 0005: Start the MCP server read-only, for one module
 
-Date: 2026-12-23. Status: proposed.
+Date: 2026-12-23. Status: accepted.
 
 ## Context
 

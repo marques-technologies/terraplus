@@ -5,6 +5,8 @@ package proposal
 import (
 	"bytes"
 	"context"
+	"fmt"
+	"io"
 	"strings"
 
 	"github.com/hashicorp/hcl/v2/hclwrite"
@@ -21,8 +23,8 @@ type Target struct {
 	Entry  schema.Entry
 }
 
-// Open reads the module in dir and the schema of a resource type.
-func Open(ctx context.Context, dir, resourceType string, run schema.Runner) (*Target, error) {
+// Open reads the module in dir and the schema of a resource type, which load provides.
+func Open(ctx context.Context, dir, resourceType string, load func(context.Context) (*schema.Index, error)) (*Target, error) {
 	m, err := module.Load(dir)
 	if err != nil {
 		return nil, err
@@ -31,7 +33,7 @@ func Open(ctx context.Context, dir, resourceType string, run schema.Runner) (*Ta
 	if err != nil {
 		return nil, err
 	}
-	ix, err := schema.Load(ctx, dir, run)
+	ix, err := load(ctx)
 	if err != nil {
 		return nil, err
 	}
@@ -99,6 +101,33 @@ func (t *Target) Add(r recipe.Recipe, out string) (*Proposal, error) {
 		p.MissingProvider = local
 	}
 	return p, nil
+}
+
+// Print shows the proposal. With writing, it says that the file is about to be created.
+func (p *Proposal) Print(w io.Writer, writing bool) {
+	if p.Existing != nil {
+		fmt.Fprintf(w, "%s is already declared at %s with the same content. No change needed.\n", p.Address, p.Existing)
+		return
+	}
+	switch {
+	case p.Destination.Occupied:
+		hint := "use --out name.tf"
+		if p.Alternative != "" {
+			hint = "use --out " + p.Alternative
+		}
+		fmt.Fprintf(w, "%s already exists and will not be changed. Add this snippet by hand or %s.\n\n", p.Destination.File, hint)
+	case writing:
+		fmt.Fprintf(w, "Content of %s (new file)\n\n", p.Destination.File)
+	default:
+		fmt.Fprintf(w, "Preview of %s (new file, not written)\n\n", p.Destination.File)
+	}
+	fmt.Fprintf(w, "%s\n", p.Content)
+	for _, s := range p.Summary {
+		fmt.Fprintln(w, s)
+	}
+	if p.MissingProvider != "" {
+		fmt.Fprintf(w, "\nNote: this directory has no provider %q block. Check where its configuration comes from.\n", p.MissingProvider)
+	}
 }
 
 // Write creates the proposed file. It cancels if the module changed since Open read it.
