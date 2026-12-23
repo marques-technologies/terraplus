@@ -41,7 +41,7 @@ func Serve(ctx context.Context, dir, version string, run schema.Runner, in io.Re
 	})
 	sdk.AddTool(m, readOnly("search", "Find resource and data source types of the module's providers by a fragment of the name."), handler(s.search))
 	sdk.AddTool(m, readOnly("explain", "List the fields of a resource or data source type, required ones first, from the schema of the installed provider version."), handler(s.explain))
-	sdk.AddTool(m, readOnly("preview_add", "Preview a new resource: its HCL, the file it belongs in, and any conflict with what the module declares. Writes nothing."), handler(s.previewAdd))
+	sdk.AddTool(m, readOnly("preview_add", "Preview a new resource or data source: its HCL, the file it belongs in, and any conflict with what the module declares. Writes nothing."), handler(s.previewAdd))
 
 	err := m.Run(ctx, &sdk.IOTransport{Reader: in, Writer: out})
 	if ctx.Err() != nil || errors.Is(err, io.EOF) {
@@ -130,6 +130,7 @@ type resourceInput struct {
 	Set   []string `json:"set,omitempty" jsonschema:"values as FIELD=VALUE, such as cidr_block=10.0.1.0/24, tags.Team=web or ingress[0].from_port=443"`
 	Expr  []string `json:"expr,omitempty" jsonschema:"references and other expressions as FIELD=EXPRESSION, such as vpc_id=aws_vpc.main.id; required for sensitive fields"`
 	Out   string   `json:"out,omitempty" jsonschema:"name of a new .tf file, when the suggested one is taken"`
+	Data  bool     `json:"data,omitempty" jsonschema:"add a data source, which reads something that already exists, instead of a resource"`
 }
 
 type previewInput struct {
@@ -149,7 +150,11 @@ func (s *server) previewAdd(ctx context.Context, w io.Writer, in previewInput) e
 			err = p.Plan()
 		}
 		if err != nil {
-			return fmt.Errorf("before, %s.%s: %w", r.Type, r.Label, err)
+			prefix := ""
+			if r.Data {
+				prefix = "data."
+			}
+			return fmt.Errorf("before, %s%s.%s: %w", prefix, r.Type, r.Label, err)
 		}
 		p.Print(w, false)
 		fmt.Fprintln(w)
@@ -179,7 +184,11 @@ func (s *server) propose(ctx context.Context, m *module.Module, in resourceInput
 	if err != nil {
 		return nil, err
 	}
-	t, err := proposal.OpenIn(ctx, m, in.Type, s.schema.Load)
+	kind := schema.Managed
+	if in.Data {
+		kind = schema.Data
+	}
+	t, err := proposal.OpenIn(ctx, m, kind, in.Type, s.schema.Load)
 	if err != nil {
 		return nil, err
 	}

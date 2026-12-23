@@ -67,7 +67,7 @@ Both ask what they need and show every file before you confirm.
 | Command | What it does |
 | --- | --- |
 | `new DIRECTORY` | Creates a module |
-| `add [TYPE]` | Adds a resource of any installed provider to a module |
+| `add [TYPE]` | Adds a resource or, with `--data`, a data source of any installed provider to a module |
 | `search FRAGMENT` | Finds resources and data sources by type |
 | `explain TYPE [PATH]` | Shows the fields of a resource, required ones first |
 | `mcp` | Gives a coding agent `search`, `explain` and a preview of `add` for a module, [over MCP](docs/usage.md#coding-agents) |

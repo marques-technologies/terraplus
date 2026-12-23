@@ -6049,7 +6049,546 @@
      }
     }
    },
-   "data_source_schemas": {}
+   "data_source_schemas": {
+    "aws_ami": {
+     "version": 0,
+     "block": {
+      "attributes": {
+       "allow_unsafe_filter": {
+        "type": "bool",
+        "description_kind": "plain",
+        "optional": true
+       },
+       "architecture": {
+        "type": "string",
+        "description_kind": "plain",
+        "computed": true
+       },
+       "arn": {
+        "type": "string",
+        "description_kind": "plain",
+        "computed": true
+       },
+       "block_device_mappings": {
+        "type": [
+         "set",
+         [
+          "object",
+          {
+           "device_name": "string",
+           "ebs": [
+            "map",
+            "string"
+           ],
+           "no_device": "string",
+           "virtual_name": "string"
+          }
+         ]
+        ],
+        "description_kind": "plain",
+        "computed": true
+       },
+       "boot_mode": {
+        "type": "string",
+        "description_kind": "plain",
+        "computed": true
+       },
+       "creation_date": {
+        "type": "string",
+        "description_kind": "plain",
+        "computed": true
+       },
+       "deprecation_time": {
+        "type": "string",
+        "description_kind": "plain",
+        "computed": true
+       },
+       "description": {
+        "type": "string",
+        "description_kind": "plain",
+        "computed": true
+       },
+       "ena_support": {
+        "type": "bool",
+        "description_kind": "plain",
+        "computed": true
+       },
+       "executable_users": {
+        "type": [
+         "list",
+         "string"
+        ],
+        "description_kind": "plain",
+        "optional": true
+       },
+       "hypervisor": {
+        "type": "string",
+        "description_kind": "plain",
+        "computed": true
+       },
+       "id": {
+        "type": "string",
+        "description_kind": "plain",
+        "optional": true,
+        "computed": true
+       },
+       "image_id": {
+        "type": "string",
+        "description_kind": "plain",
+        "computed": true
+       },
+       "image_location": {
+        "type": "string",
+        "description_kind": "plain",
+        "computed": true
+       },
+       "image_owner_alias": {
+        "type": "string",
+        "description_kind": "plain",
+        "computed": true
+       },
+       "image_type": {
+        "type": "string",
+        "description_kind": "plain",
+        "computed": true
+       },
+       "imds_support": {
+        "type": "string",
+        "description_kind": "plain",
+        "computed": true
+       },
+       "include_deprecated": {
+        "type": "bool",
+        "description_kind": "plain",
+        "optional": true
+       },
+       "kernel_id": {
+        "type": "string",
+        "description_kind": "plain",
+        "computed": true
+       },
+       "last_launched_time": {
+        "type": "string",
+        "description_kind": "plain",
+        "computed": true
+       },
+       "most_recent": {
+        "type": "bool",
+        "description_kind": "plain",
+        "optional": true
+       },
+       "name": {
+        "type": "string",
+        "description_kind": "plain",
+        "computed": true
+       },
+       "name_regex": {
+        "type": "string",
+        "description_kind": "plain",
+        "optional": true
+       },
+       "owner_id": {
+        "type": "string",
+        "description_kind": "plain",
+        "computed": true
+       },
+       "owners": {
+        "type": [
+         "list",
+         "string"
+        ],
+        "description_kind": "plain",
+        "optional": true
+       },
+       "platform": {
+        "type": "string",
+        "description_kind": "plain",
+        "computed": true
+       },
+       "platform_details": {
+        "type": "string",
+        "description_kind": "plain",
+        "computed": true
+       },
+       "product_codes": {
+        "type": [
+         "set",
+         [
+          "object",
+          {
+           "product_code_id": "string",
+           "product_code_type": "string"
+          }
+         ]
+        ],
+        "description_kind": "plain",
+        "computed": true
+       },
+       "public": {
+        "type": "bool",
+        "description_kind": "plain",
+        "computed": true
+       },
+       "ramdisk_id": {
+        "type": "string",
+        "description_kind": "plain",
+        "computed": true
+       },
+       "region": {
+        "type": "string",
+        "description": "Region where this resource will be [managed](https://docs.aws.amazon.com/general/latest/gr/rande.html#regional-endpoints). Defaults to the Region set in the [provider configuration](https://registry.terraform.io/providers/hashicorp/aws/latest/docs#aws-configuration-reference).",
+        "description_kind": "plain",
+        "optional": true,
+        "computed": true
+       },
+       "root_device_name": {
+        "type": "string",
+        "description_kind": "plain",
+        "computed": true
+       },
+       "root_device_type": {
+        "type": "string",
+        "description_kind": "plain",
+        "computed": true
+       },
+       "root_snapshot_id": {
+        "type": "string",
+        "description_kind": "plain",
+        "computed": true
+       },
+       "sriov_net_support": {
+        "type": "string",
+        "description_kind": "plain",
+        "computed": true
+       },
+       "state": {
+        "type": "string",
+        "description_kind": "plain",
+        "computed": true
+       },
+       "state_reason": {
+        "type": [
+         "map",
+         "string"
+        ],
+        "description_kind": "plain",
+        "computed": true
+       },
+       "tags": {
+        "type": [
+         "map",
+         "string"
+        ],
+        "description_kind": "plain",
+        "optional": true,
+        "computed": true
+       },
+       "tpm_support": {
+        "type": "string",
+        "description_kind": "plain",
+        "computed": true
+       },
+       "uefi_data": {
+        "type": "string",
+        "description_kind": "plain",
+        "optional": true
+       },
+       "usage_operation": {
+        "type": "string",
+        "description_kind": "plain",
+        "computed": true
+       },
+       "virtualization_type": {
+        "type": "string",
+        "description_kind": "plain",
+        "computed": true
+       }
+      },
+      "block_types": {
+       "filter": {
+        "nesting_mode": "set",
+        "block": {
+         "attributes": {
+          "name": {
+           "type": "string",
+           "description_kind": "plain",
+           "required": true
+          },
+          "values": {
+           "type": [
+            "set",
+            "string"
+           ],
+           "description_kind": "plain",
+           "required": true
+          }
+         },
+         "description_kind": "plain"
+        }
+       },
+       "timeouts": {
+        "nesting_mode": "single",
+        "block": {
+         "attributes": {
+          "read": {
+           "type": "string",
+           "description_kind": "plain",
+           "optional": true
+          }
+         },
+         "description_kind": "plain"
+        }
+       }
+      },
+      "description_kind": "plain"
+     }
+    },
+    "aws_ssm_parameter": {
+     "version": 0,
+     "block": {
+      "attributes": {
+       "arn": {
+        "type": "string",
+        "description_kind": "plain",
+        "computed": true
+       },
+       "id": {
+        "type": "string",
+        "description_kind": "plain",
+        "optional": true,
+        "computed": true
+       },
+       "insecure_value": {
+        "type": "string",
+        "description_kind": "plain",
+        "computed": true
+       },
+       "name": {
+        "type": "string",
+        "description_kind": "plain",
+        "required": true
+       },
+       "region": {
+        "type": "string",
+        "description": "Region where this resource will be [managed](https://docs.aws.amazon.com/general/latest/gr/rande.html#regional-endpoints). Defaults to the Region set in the [provider configuration](https://registry.terraform.io/providers/hashicorp/aws/latest/docs#aws-configuration-reference).",
+        "description_kind": "plain",
+        "optional": true,
+        "computed": true
+       },
+       "type": {
+        "type": "string",
+        "description_kind": "plain",
+        "computed": true
+       },
+       "value": {
+        "type": "string",
+        "description_kind": "plain",
+        "computed": true,
+        "sensitive": true
+       },
+       "version": {
+        "type": "number",
+        "description_kind": "plain",
+        "computed": true
+       },
+       "with_decryption": {
+        "type": "bool",
+        "description_kind": "plain",
+        "optional": true
+       }
+      },
+      "description_kind": "plain"
+     }
+    },
+    "aws_vpc": {
+     "version": 0,
+     "block": {
+      "attributes": {
+       "arn": {
+        "type": "string",
+        "description_kind": "plain",
+        "computed": true
+       },
+       "cidr_block": {
+        "type": "string",
+        "description_kind": "plain",
+        "optional": true,
+        "computed": true
+       },
+       "cidr_block_associations": {
+        "type": [
+         "list",
+         [
+          "object",
+          {
+           "association_id": "string",
+           "cidr_block": "string",
+           "state": "string"
+          }
+         ]
+        ],
+        "description_kind": "plain",
+        "computed": true
+       },
+       "default": {
+        "type": "bool",
+        "description_kind": "plain",
+        "optional": true,
+        "computed": true
+       },
+       "dhcp_options_id": {
+        "type": "string",
+        "description_kind": "plain",
+        "optional": true,
+        "computed": true
+       },
+       "enable_dns_hostnames": {
+        "type": "bool",
+        "description_kind": "plain",
+        "computed": true
+       },
+       "enable_dns_support": {
+        "type": "bool",
+        "description_kind": "plain",
+        "computed": true
+       },
+       "enable_network_address_usage_metrics": {
+        "type": "bool",
+        "description_kind": "plain",
+        "computed": true
+       },
+       "id": {
+        "type": "string",
+        "description_kind": "plain",
+        "optional": true,
+        "computed": true
+       },
+       "instance_tenancy": {
+        "type": "string",
+        "description_kind": "plain",
+        "computed": true
+       },
+       "ipv6_association_id": {
+        "type": "string",
+        "description_kind": "plain",
+        "deprecated": true,
+        "deprecation_message": "ipv6_association_id is deprecated. Use ipv6_cidr_block_associations instead.",
+        "computed": true
+       },
+       "ipv6_cidr_block": {
+        "type": "string",
+        "description_kind": "plain",
+        "deprecated": true,
+        "deprecation_message": "ipv6_cidr_block is deprecated. Use ipv6_cidr_block_associations instead.",
+        "computed": true
+       },
+       "ipv6_cidr_block_associations": {
+        "type": [
+         "set",
+         [
+          "object",
+          {
+           "association_id": "string",
+           "ip_source": "string",
+           "ipv6_address_attribute": "string",
+           "ipv6_cidr_block": "string",
+           "ipv6_pool": "string",
+           "network_border_group": "string",
+           "state": "string"
+          }
+         ]
+        ],
+        "description_kind": "plain",
+        "computed": true
+       },
+       "main_route_table_id": {
+        "type": "string",
+        "description_kind": "plain",
+        "computed": true
+       },
+       "network_firewall_association": {
+        "type": [
+         "list",
+         [
+          "object",
+          {
+           "firewall_arn": "string",
+           "firewall_mode": "string",
+           "firewall_onboarding_status": "string"
+          }
+         ]
+        ],
+        "description_kind": "plain",
+        "computed": true
+       },
+       "owner_id": {
+        "type": "string",
+        "description_kind": "plain",
+        "computed": true
+       },
+       "region": {
+        "type": "string",
+        "description": "Region where this resource will be [managed](https://docs.aws.amazon.com/general/latest/gr/rande.html#regional-endpoints). Defaults to the Region set in the [provider configuration](https://registry.terraform.io/providers/hashicorp/aws/latest/docs#aws-configuration-reference).",
+        "description_kind": "plain",
+        "optional": true,
+        "computed": true
+       },
+       "state": {
+        "type": "string",
+        "description_kind": "plain",
+        "optional": true,
+        "computed": true
+       },
+       "tags": {
+        "type": [
+         "map",
+         "string"
+        ],
+        "description_kind": "plain",
+        "optional": true,
+        "computed": true
+       }
+      },
+      "block_types": {
+       "filter": {
+        "nesting_mode": "set",
+        "block": {
+         "attributes": {
+          "name": {
+           "type": "string",
+           "description_kind": "plain",
+           "required": true
+          },
+          "values": {
+           "type": [
+            "set",
+            "string"
+           ],
+           "description_kind": "plain",
+           "required": true
+          }
+         },
+         "description_kind": "plain"
+        }
+       },
+       "timeouts": {
+        "nesting_mode": "single",
+        "block": {
+         "attributes": {
+          "read": {
+           "type": "string",
+           "description_kind": "plain",
+           "optional": true
+          }
+         },
+         "description_kind": "plain"
+        }
+       }
+      },
+      "description_kind": "plain"
+     }
+    }
+   }
   },
   "registry.terraform.io/cloudflare/cloudflare": {
    "provider": {
@@ -8267,7 +8806,421 @@
      }
     }
    },
-   "data_source_schemas": {}
+   "data_source_schemas": {
+    "cloudflare_zone": {
+     "version": 0,
+     "block": {
+      "attributes": {
+       "account": {
+        "nested_type": {
+         "attributes": {
+          "id": {
+           "type": "string",
+           "description": "Identifier",
+           "description_kind": "plain",
+           "computed": true
+          },
+          "name": {
+           "type": "string",
+           "description": "The name of the account.",
+           "description_kind": "plain",
+           "computed": true
+          }
+         },
+         "nesting_mode": "single"
+        },
+        "description": "The account the zone belongs to.",
+        "description_kind": "plain",
+        "computed": true
+       },
+       "activated_on": {
+        "type": "string",
+        "description": "The last time proof of ownership was detected and the zone was made\nactive.",
+        "description_kind": "plain",
+        "computed": true
+       },
+       "cname_suffix": {
+        "type": "string",
+        "description": "Allows the customer to use a custom apex.\n*Tenants Only Configuration*.",
+        "description_kind": "plain",
+        "computed": true
+       },
+       "created_on": {
+        "type": "string",
+        "description": "When the zone was created.",
+        "description_kind": "plain",
+        "computed": true
+       },
+       "development_mode": {
+        "type": "number",
+        "description": "The interval (in seconds) from when development mode expires\n(positive integer) or last expired (negative integer) for the\ndomain. If development mode has never been enabled, this value is 0.",
+        "description_kind": "plain",
+        "computed": true
+       },
+       "filter": {
+        "nested_type": {
+         "attributes": {
+          "account": {
+           "nested_type": {
+            "attributes": {
+             "id": {
+              "type": "string",
+              "description": "Filter by an account ID.",
+              "description_kind": "plain",
+              "optional": true
+             },
+             "name": {
+              "type": "string",
+              "description": "An account Name. Optional filter operators can be provided to extend refine the search:\n  * `equal` (default)\n  * `not_equal`\n  * `starts_with`\n  * `ends_with`\n  * `contains`\n  * `starts_with_case_sensitive`\n  * `ends_with_case_sensitive`\n  * `contains_case_sensitive`",
+              "description_kind": "plain",
+              "optional": true
+             }
+            },
+            "nesting_mode": "single"
+           },
+           "description_kind": "plain",
+           "optional": true
+          },
+          "direction": {
+           "type": "string",
+           "description": "Direction to order zones.\nAvailable values: \"asc\", \"desc\".",
+           "description_kind": "plain",
+           "optional": true
+          },
+          "match": {
+           "type": "string",
+           "description": "Whether to match all search requirements or at least one (any).\nAvailable values: \"any\", \"all\".",
+           "description_kind": "plain",
+           "optional": true,
+           "computed": true
+          },
+          "name": {
+           "type": "string",
+           "description": "A domain name. Optional filter operators can be provided to extend refine the search:\n  * `equal` (default)\n  * `not_equal`\n  * `starts_with`\n  * `ends_with`\n  * `contains`\n  * `starts_with_case_sensitive`\n  * `ends_with_case_sensitive`\n  * `contains_case_sensitive`",
+           "description_kind": "plain",
+           "optional": true
+          },
+          "order": {
+           "type": "string",
+           "description": "Field to order zones by.\nAvailable values: \"name\", \"status\", \"account.id\", \"account.name\", \"plan.id\".",
+           "description_kind": "plain",
+           "optional": true
+          },
+          "status": {
+           "type": "string",
+           "description": "Specify a zone status to filter by.\nAvailable values: \"initializing\", \"pending\", \"active\", \"moved\".",
+           "description_kind": "plain",
+           "optional": true
+          },
+          "type": {
+           "type": [
+            "list",
+            "string"
+           ],
+           "description": "Zone types to filter by. Multiple types can be specified as a comma-separated list (e.g., ?type=full,partial,secondary). When this parameter is not provided, zones with type \"internal\" are excluded from the results.",
+           "description_kind": "plain",
+           "optional": true
+          }
+         },
+         "nesting_mode": "single"
+        },
+        "description_kind": "plain",
+        "optional": true
+       },
+       "id": {
+        "type": "string",
+        "description": "Identifier",
+        "description_kind": "plain",
+        "computed": true
+       },
+       "meta": {
+        "nested_type": {
+         "attributes": {
+          "cdn_only": {
+           "type": "bool",
+           "description": "The zone is only configured for CDN.",
+           "description_kind": "plain",
+           "computed": true
+          },
+          "custom_certificate_quota": {
+           "type": "number",
+           "description": "Number of Custom Certificates the zone can have.",
+           "description_kind": "plain",
+           "computed": true
+          },
+          "dns_only": {
+           "type": "bool",
+           "description": "The zone is only configured for DNS.",
+           "description_kind": "plain",
+           "computed": true
+          },
+          "foundation_dns": {
+           "type": "bool",
+           "description": "The zone is setup with Foundation DNS.",
+           "description_kind": "plain",
+           "computed": true
+          },
+          "page_rule_quota": {
+           "type": "number",
+           "description": "Number of Page Rules a zone can have.",
+           "description_kind": "plain",
+           "computed": true
+          },
+          "phishing_detected": {
+           "type": "bool",
+           "description": "The zone has been flagged for phishing.",
+           "description_kind": "plain",
+           "computed": true
+          },
+          "step": {
+           "type": "number",
+           "description_kind": "plain",
+           "computed": true
+          }
+         },
+         "nesting_mode": "single"
+        },
+        "description": "Metadata about the zone.",
+        "description_kind": "plain",
+        "computed": true
+       },
+       "modified_on": {
+        "type": "string",
+        "description": "When the zone was last modified.",
+        "description_kind": "plain",
+        "computed": true
+       },
+       "name": {
+        "type": "string",
+        "description": "The domain name. Per [RFC 1035](https://datatracker.ietf.org/doc/html/rfc1035#section-2.3.4) the overall zone name can be up to 253 characters, with each segment (\"label\") not exceeding 63 characters.",
+        "description_kind": "plain",
+        "computed": true
+       },
+       "name_servers": {
+        "type": [
+         "list",
+         "string"
+        ],
+        "description": "The name servers Cloudflare assigns to a zone.",
+        "description_kind": "plain",
+        "computed": true
+       },
+       "original_dnshost": {
+        "type": "string",
+        "description": "DNS host at the time of switching to Cloudflare.",
+        "description_kind": "plain",
+        "computed": true
+       },
+       "original_name_servers": {
+        "type": [
+         "list",
+         "string"
+        ],
+        "description": "Original name servers before moving to Cloudflare.",
+        "description_kind": "plain",
+        "computed": true
+       },
+       "original_registrar": {
+        "type": "string",
+        "description": "Registrar for the domain at the time of switching to Cloudflare.",
+        "description_kind": "plain",
+        "computed": true
+       },
+       "owner": {
+        "nested_type": {
+         "attributes": {
+          "id": {
+           "type": "string",
+           "description": "Identifier",
+           "description_kind": "plain",
+           "computed": true
+          },
+          "name": {
+           "type": "string",
+           "description": "Name of the owner.",
+           "description_kind": "plain",
+           "computed": true
+          },
+          "type": {
+           "type": "string",
+           "description": "The type of owner.",
+           "description_kind": "plain",
+           "computed": true
+          }
+         },
+         "nesting_mode": "single"
+        },
+        "description": "The owner of the zone.",
+        "description_kind": "plain",
+        "computed": true
+       },
+       "paused": {
+        "type": "bool",
+        "description": "Indicates whether the zone is only using Cloudflare DNS services. A\ntrue value means the zone will not receive security or performance\nbenefits.",
+        "description_kind": "plain",
+        "computed": true
+       },
+       "permissions": {
+        "type": [
+         "list",
+         "string"
+        ],
+        "description": "Legacy permissions based on legacy user membership information.",
+        "description_kind": "plain",
+        "deprecated": true,
+        "deprecation_message": "This has been replaced by Account memberships.",
+        "computed": true
+       },
+       "plan": {
+        "nested_type": {
+         "attributes": {
+          "can_subscribe": {
+           "type": "bool",
+           "description": "States if the subscription can be activated.",
+           "description_kind": "plain",
+           "computed": true
+          },
+          "currency": {
+           "type": "string",
+           "description": "The denomination of the customer.",
+           "description_kind": "plain",
+           "computed": true
+          },
+          "externally_managed": {
+           "type": "bool",
+           "description": "If this Zone is managed by another company.",
+           "description_kind": "plain",
+           "computed": true
+          },
+          "frequency": {
+           "type": "string",
+           "description": "How often the customer is billed.",
+           "description_kind": "plain",
+           "computed": true
+          },
+          "id": {
+           "type": "string",
+           "description": "Identifier",
+           "description_kind": "plain",
+           "computed": true
+          },
+          "is_subscribed": {
+           "type": "bool",
+           "description": "States if the subscription active.",
+           "description_kind": "plain",
+           "computed": true
+          },
+          "legacy_discount": {
+           "type": "bool",
+           "description": "If the legacy discount applies to this Zone.",
+           "description_kind": "plain",
+           "computed": true
+          },
+          "legacy_id": {
+           "type": "string",
+           "description": "The legacy name of the plan.",
+           "description_kind": "plain",
+           "computed": true
+          },
+          "name": {
+           "type": "string",
+           "description": "Name of the owner.",
+           "description_kind": "plain",
+           "computed": true
+          },
+          "price": {
+           "type": "number",
+           "description": "How much the customer is paying.",
+           "description_kind": "plain",
+           "computed": true
+          }
+         },
+         "nesting_mode": "single"
+        },
+        "description": "A Zones subscription information.",
+        "description_kind": "plain",
+        "deprecated": true,
+        "deprecation_message": "Please use the `/zones/{zone_id}/subscription` API\nto update a zone's plan. Changing this value will create/cancel\nassociated subscriptions. To view available plans for this zone,\nsee [Zone Plans](https://developers.cloudflare.com/api/resources/zones/subresources/plans/).",
+        "computed": true
+       },
+       "status": {
+        "type": "string",
+        "description": "The zone status on Cloudflare.\nAvailable values: \"initializing\", \"pending\", \"active\", \"moved\".",
+        "description_kind": "plain",
+        "computed": true
+       },
+       "tenant": {
+        "nested_type": {
+         "attributes": {
+          "id": {
+           "type": "string",
+           "description": "Identifier",
+           "description_kind": "plain",
+           "computed": true
+          },
+          "name": {
+           "type": "string",
+           "description": "The name of the Tenant account.",
+           "description_kind": "plain",
+           "computed": true
+          }
+         },
+         "nesting_mode": "single"
+        },
+        "description": "The root organizational unit that this zone belongs to (such as a tenant or organization).",
+        "description_kind": "plain",
+        "computed": true
+       },
+       "tenant_unit": {
+        "nested_type": {
+         "attributes": {
+          "id": {
+           "type": "string",
+           "description": "Identifier",
+           "description_kind": "plain",
+           "computed": true
+          }
+         },
+         "nesting_mode": "single"
+        },
+        "description": "The immediate parent organizational unit that this zone belongs to (such as under a tenant or sub-organization).",
+        "description_kind": "plain",
+        "computed": true
+       },
+       "type": {
+        "type": "string",
+        "description": "A full zone implies that DNS is hosted with Cloudflare. A partial zone is\ntypically a partner-hosted zone or a CNAME setup.\nAvailable values: \"full\", \"partial\", \"secondary\", \"internal\".",
+        "description_kind": "plain",
+        "computed": true
+       },
+       "vanity_name_servers": {
+        "type": [
+         "list",
+         "string"
+        ],
+        "description": "An array of domains used for custom name servers. This is only available for Business and Enterprise plans.",
+        "description_kind": "plain",
+        "computed": true
+       },
+       "verification_key": {
+        "type": "string",
+        "description": "Verification key for partial zone setup.",
+        "description_kind": "plain",
+        "computed": true
+       },
+       "zone_id": {
+        "type": "string",
+        "description": "Identifier",
+        "description_kind": "plain",
+        "optional": true,
+        "computed": true
+       }
+      },
+      "description": "Accepted Permissions\n\n- `Access: Apps Read`\n- `Access: Apps Revoke`\n- `Access: Apps Write`\n- `Access: Apps and Policies Read`\n- `Access: Apps and Policies Revoke`\n- `Access: Apps and Policies Write`\n- `Access: Mutual TLS Certificates Write`\n- `Access: Organizations, Identity Providers, and Groups Write`\n- `Access: Policies Read`\n- `Access: Policies Write`\n- `Account Abuse Protection PII Read`\n- `Analytics Read`\n- `Apps Write`\n- `Cache Purge`\n- `DNS Read`\n- `DNS Write`\n- `Firewall Services Read`\n- `Firewall Services Write`\n- `Load Balancers Read`\n- `Load Balancers Write`\n- `Logs Read`\n- `Logs Write`\n- `Observability Read`\n- `Observability Write`\n- `Page Rules Read`\n- `Page Rules Write`\n- `Precursor Read`\n- `Precursor Write`\n- `Registrar Domains Admin`\n- `Registrar Domains Read`\n- `Registrar Sandbox Domains Admin`\n- `Registrar Sandbox Domains Read`\n- `SSL and Certificates Read`\n- `SSL and Certificates Write`\n- `Stream Read`\n- `Stream Write`\n- `Trust and Safety Read`\n- `Trust and Safety Write`\n- `Workers Admin`\n- `Workers Content Read-Only`\n- `Workers Editor`\n- `Workers Metadata Read-Only`\n- `Workers Routes Read`\n- `Workers Routes Write`\n- `Workers Scripts Read`\n- `Workers Scripts Write`\n- `Zaraz Admin`\n- `Zaraz Edit`\n- `Zaraz Read`\n- `Zero Trust: PII Read`\n- `Zone Read`\n- `Zone Security Center Insights Read`\n- `Zone Security Center Insights Write`\n- `Zone Security Insights Partner Assets Read`\n- `Zone Settings Read`\n- `Zone Settings Write`\n- `Zone Write`\n- `Zone Zone Read`\n",
+      "description_kind": "markdown"
+     }
+    }
+   }
   }
  }
 }

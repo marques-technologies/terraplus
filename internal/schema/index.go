@@ -154,10 +154,13 @@ func (ix *Index) Provider(source string) *tfjson.SchemaBlock {
 }
 
 // Resources returns every managed resource, sorted by type.
-func (ix *Index) Resources() []Entry {
+func (ix *Index) Resources() []Entry { return ix.Types(Managed) }
+
+// Types returns every type of one kind, sorted by name.
+func (ix *Index) Types(kind Kind) []Entry {
 	var out []Entry
 	for _, e := range ix.entries {
-		if e.Kind == Managed {
+		if e.Kind == kind {
 			out = append(out, e)
 		}
 	}

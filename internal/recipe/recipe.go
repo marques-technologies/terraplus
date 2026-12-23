@@ -40,17 +40,18 @@ func CheckLabel(s string) error {
 	return nil
 }
 
-// Generic is a resource of any provider, filled in from its schema.
+// Generic is a resource or data source of any provider, filled in from its schema.
 type Generic struct {
 	Resource, Label string
 	Settings        []build.Setting
+	Data            bool // a data source, which only reads
 }
 
 func (g Generic) Type() string       { return g.Resource }
 func (g Generic) BlockLabel() string { return g.Label }
 
 // File names the file after the type without the provider: aws_s3_bucket goes to
-// s3_bucket.tf.
+// s3_bucket.tf. Data sources go to data_s3_bucket.tf, apart from the resource file.
 func (g Generic) File() string {
 	name := g.Resource
 	if _, rest, ok := strings.Cut(name, "_"); ok && rest != "" {
@@ -58,6 +59,9 @@ func (g Generic) File() string {
 	}
 	if name == "override" || strings.HasSuffix(name, "_override") {
 		name += "_resource" // Terraform gives *_override.tf another meaning
+	}
+	if g.Data {
+		name = "data_" + name
 	}
 	return name + ".tf"
 }
@@ -67,7 +71,11 @@ func (g Generic) HCL(_ string, block *tfjson.SchemaBlock) ([]byte, error) {
 		return nil, err
 	}
 	f := hclwrite.NewEmptyFile()
-	body := f.Body().AppendNewBlock("resource", []string{g.Resource, g.Label}).Body()
+	keyword := "resource"
+	if g.Data {
+		keyword = "data"
+	}
+	body := f.Body().AppendNewBlock(keyword, []string{g.Resource, g.Label}).Body()
 	if err := build.Write(body, block, g.Settings); err != nil {
 		return nil, err
 	}
@@ -76,6 +84,9 @@ func (g Generic) HCL(_ string, block *tfjson.SchemaBlock) ([]byte, error) {
 
 func (g Generic) Summary(source, version string, block *tfjson.SchemaBlock) []string {
 	out := []string{fmt.Sprintf("%q identifies the block in the module.", g.Label)}
+	if g.Data {
+		out = append(out, fmt.Sprintf("A data source only reads. Refer to it as data.%s.%s.", g.Resource, g.Label))
+	}
 	if note := build.NullNote(block, g.Settings); note != "" {
 		out = append(out, note)
 	}
