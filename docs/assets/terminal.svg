@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 940 336" role="img" aria-labelledby="t" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'DejaVu Sans Mono',monospace" font-size="14.5">
+<title id="t">terraplus new: search and select a provider, then get validated Terraform files</title>
+<g transform="translate(2 2)"><rect width="460" height="332" rx="12" fill="#0b1526" stroke="#24406b"/>
+<path d="M0 38H460" stroke="#1b3154"/>
+<circle cx="20" cy="19" r="5.5" fill="#ff5f57"/>
+<circle cx="38" cy="19" r="5.5" fill="#febc2e"/>
+<circle cx="56" cy="19" r="5.5" fill="#28c840"/>
+<text x="230.0" y="24" text-anchor="middle" fill="#7d8fa9" font-size="13">choose</text>
+<text x="22" y="68" xml:space="preserve"><tspan fill="#7d8fa9">$ </tspan><tspan fill="#ffffff">terraplus new infra</tspan></text>
+<text x="22" y="112" xml:space="preserve"><tspan fill="#19c0ff">Select your providers</tspan></text>
+<text x="22" y="156" xml:space="preserve"><tspan fill="#7d8fa9">  Search: </tspan><tspan fill="#ffffff">kube█</tspan></text>
+<text x="22" y="200" xml:space="preserve"><tspan fill="#19c0ff">  ❯ [x] </tspan><tspan fill="#ffffff">hashicorp/kubernetes</tspan><tspan fill="#7d8fa9">  official</tspan></text>
+<text x="22" y="244" xml:space="preserve"><tspan fill="#7d8fa9">    1 selected</tspan></text>
+<text x="22" y="288" xml:space="preserve"><tspan fill="#7d8fa9">  Space Select   Enter Continue   Esc Cancel</tspan></text></g>
+<g transform="translate(478 2)"><rect width="460" height="332" rx="12" fill="#0b1526" stroke="#24406b"/>
+<path d="M0 38H460" stroke="#1b3154"/>
+<circle cx="20" cy="19" r="5.5" fill="#ff5f57"/>
+<circle cx="38" cy="19" r="5.5" fill="#febc2e"/>
+<circle cx="56" cy="19" r="5.5" fill="#28c840"/>
+<text x="230.0" y="24" text-anchor="middle" fill="#7d8fa9" font-size="13">get validated files</text>
+<text x="22" y="68" xml:space="preserve"><tspan fill="#4ade80">✓ </tspan><tspan fill="#e6edf3">Providers installed</tspan></text>
+<text x="22" y="90" xml:space="preserve"><tspan fill="#4ade80">✓ </tspan><tspan fill="#e6edf3">Schema loaded</tspan></text>
+<text x="22" y="112" xml:space="preserve"><tspan fill="#4ade80">✓ </tspan><tspan fill="#e6edf3">Configuration generated</tspan></text>
+<text x="22" y="134" xml:space="preserve"><tspan fill="#4ade80">✓ </tspan><tspan fill="#e6edf3">Terraform validation passed</tspan></text>
+<text x="22" y="178" xml:space="preserve"><tspan fill="#19c0ff">Generated files in infra</tspan></text>
+<text x="22" y="222" xml:space="preserve"><tspan fill="#4ade80">  + </tspan><tspan fill="#e6edf3">terraform.tf</tspan></text>
+<text x="22" y="244" xml:space="preserve"><tspan fill="#4ade80">  + </tspan><tspan fill="#e6edf3">providers.tf</tspan></text>
+<text x="22" y="266" xml:space="preserve"><tspan fill="#4ade80">  + </tspan><tspan fill="#e6edf3">namespaces.tf</tspan></text>
+<text x="22" y="288" xml:space="preserve"><tspan fill="#4ade80">  + </tspan><tspan fill="#e6edf3">deployments.tf</tspan></text>
+<text x="22" y="310" xml:space="preserve"><tspan fill="#4ade80">  + </tspan><tspan fill="#e6edf3">services.tf</tspan></text></g>
+</svg>
