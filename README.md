@@ -28,17 +28,25 @@ Create Terraform modules and resources from the terminal, for **any provider in 
 `terraplus` guides you through the choices, shows the documentation of each field from the provider version you use, writes
 plain HCL and checks it with `terraform validate`. It never changes your existing files, runs a plan or applies anything.
 
-> **Status:** not released yet. See the [roadmap](ROADMAP.md).
+> **Status:** early version. Commands can still change. See the [roadmap](ROADMAP.md).
 
 ## Quick start
 
-You need [Go](https://go.dev/dl/) 1.26+ and [Terraform](https://developer.hashicorp.com/terraform/install).
+You need [Terraform](https://developer.hashicorp.com/terraform/install). Download the archive for your system from
+[Releases](https://github.com/marques-technologies/terraplus/releases), or on Linux with an x86-64 processor:
 
 ```sh
-git clone https://github.com/marques-technologies/terraplus.git
-cd terraplus && make build
-export PATH="$PWD/bin:$PATH"
+curl -fsSLO https://github.com/marques-technologies/terraplus/releases/latest/download/terraplus_linux_amd64.tar.gz
+tar xzf terraplus_linux_amd64.tar.gz
+sudo install terraplus_linux_amd64/terraplus /usr/local/bin/
+```
 
+The other archives are `linux_arm64`, `darwin_arm64` (Apple silicon) and `darwin_amd64`. With [Go](https://go.dev/dl/)
+1.26 or later, you can instead run `go install github.com/marques-technologies/terraplus/cmd/terraplus@latest`.
+
+Then:
+
+```sh
 terraplus new infra
 ```
 
@@ -128,7 +136,7 @@ arguments and 3 for conflicts.
 - Sensitive fields take only expressions, so their values stay out of the code. `new` declares the variables for you.
 - Large providers are slow to read: each command takes about 6 seconds with `hashicorp/aws`.
 - It does not write through symbolic links.
-- Tested on Linux only.
+- Runs on Linux and macOS. On Windows, use WSL.
 
 ## Privacy and safety
 
@@ -145,6 +153,7 @@ arguments and 3 for conflicts.
 | Decisions | [docs/decisions/](docs/decisions/) |
 | Local environment, tests, workflow | [docs/development/](docs/development/) |
 | GitHub setup | [docs/operations/github.md](docs/operations/github.md) |
+| Releases | [docs/operations/releases.md](docs/operations/releases.md) |
 | Instructions for AI agents | [AGENTS.md](AGENTS.md), [.agents/](.agents/) |
 
 ## Contributing

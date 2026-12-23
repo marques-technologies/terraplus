@@ -24,6 +24,23 @@ jobs:
         with:
           go-version: stable
       - run: make check
+      - run: make dist
+
+  macos:
+    name: macOS
+    runs-on: macos-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version: stable
+      - uses: hashicorp/setup-terraform@v4
+        with:
+          terraform_version: 1.17.3
+          terraform_wrapper: false
+      - run: make check
+      - run: make integration
 
   integration:
     name: Terraform integration

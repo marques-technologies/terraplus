@@ -23,8 +23,9 @@ The scope comes from the [specification](docs/product/spec.md).
 
 ## Before the first release
 
-- [ ] Manual plan check on a disposable Kubernetes cluster, which needs no paid account
-- [ ] Binaries for download
+- [x] Manual check on a disposable Kubernetes cluster ([result](docs/development/testing.md#kubernetes-cluster))
+- [x] Binaries for Linux and macOS
+- [ ] Tag 0.1.0
 
 ## Next
 
