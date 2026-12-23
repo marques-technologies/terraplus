@@ -28,6 +28,8 @@ tests and pull requests. Workflows are in `.agents/skills/`: `start-task`, `new-
   `validate` run only in temporary directories, and `init` only after the user agrees.
 - Every feature must work for any provider. Recipes only add convenience on top of the schema.
 - Files are created only with `--write` or after a confirmation. Existing ones are never changed, renamed or deleted. When unsure whether a block is equivalent, it is a conflict.
+  The one exception is the schema cache of terraplus itself, in the user's cache directory and never in a module
+  (`docs/decisions/0006-schema-cache-on-disk.md`).
 - User values enter HCL through `hclwrite` as data. Never build HCL or shell commands by joining strings.
 - A recipe only generates for provider versions it was tested with. Other versions use the schema.
 - Values of sensitive fields never go into the generated code.

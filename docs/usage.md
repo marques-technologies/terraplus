@@ -14,6 +14,13 @@ terraplus explain kubernetes_deployment_v1 spec.template
 
 The second argument of `explain` opens nested blocks. `--data` picks the data source when a resource has the same name.
 
+## Schema cache
+
+The first command in a module asks Terraform for the provider schema, which takes several seconds for large providers.
+terraplus keeps the answer in `~/.cache/terraplus/schemas` (`~/Library/Caches` on macOS), so the next commands are fast.
+It asks Terraform again when `.terraform.lock.hcl`, the installed plugins or Terraform change. Removing the directory is
+safe. `TERRAPLUS_NO_CACHE=1` turns the cache off, which helps while you develop a provider.
+
 ## Data sources
 
 A data source reads something that already exists, without managing it. Add one with `--data`, and refer to it as
