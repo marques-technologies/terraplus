@@ -125,12 +125,14 @@ func (s *server) explain(ctx context.Context, w io.Writer, in explainInput) erro
 
 // The names match the flags of add, which the error messages mention.
 type resourceInput struct {
-	Type  string   `json:"type" jsonschema:"resource type, such as aws_subnet"`
-	Label string   `json:"label" jsonschema:"block label inside the module"`
-	Set   []string `json:"set,omitempty" jsonschema:"values as FIELD=VALUE, such as cidr_block=10.0.1.0/24, tags.Team=web or ingress[0].from_port=443"`
-	Expr  []string `json:"expr,omitempty" jsonschema:"references and other expressions as FIELD=EXPRESSION, such as vpc_id=aws_vpc.main.id; required for sensitive fields"`
-	Out   string   `json:"out,omitempty" jsonschema:"name of a new .tf file, when the suggested one is taken"`
-	Data  bool     `json:"data,omitempty" jsonschema:"add a data source, which reads something that already exists, instead of a resource"`
+	Type    string   `json:"type" jsonschema:"resource type, such as aws_subnet"`
+	Label   string   `json:"label" jsonschema:"block label inside the module"`
+	Set     []string `json:"set,omitempty" jsonschema:"values as FIELD=VALUE, such as cidr_block=10.0.1.0/24, tags.Team=web or ingress[0].from_port=443"`
+	Expr    []string `json:"expr,omitempty" jsonschema:"references and other expressions as FIELD=EXPRESSION, such as vpc_id=aws_vpc.main.id; required for sensitive fields"`
+	Out     string   `json:"out,omitempty" jsonschema:"name of a new .tf file, when the suggested one is taken"`
+	Data    bool     `json:"data,omitempty" jsonschema:"add a data source, which reads something that already exists, instead of a resource"`
+	Count   string   `json:"count,omitempty" jsonschema:"expression for the number of instances, such as 2; expr can then use count.index"`
+	ForEach string   `json:"for_each,omitempty" jsonschema:"map or set with one instance per item, such as toset([\"a\", \"b\"]); expr can then use each.key and each.value"`
 }
 
 type previewInput struct {
@@ -192,5 +194,5 @@ func (s *server) propose(ctx context.Context, m *module.Module, in resourceInput
 	if err != nil {
 		return nil, err
 	}
-	return t.Add(recipe.Generic{Resource: in.Type, Label: in.Label, Settings: settings}, in.Out)
+	return t.Add(recipe.Generic{Resource: in.Type, Label: in.Label, Settings: settings, Count: in.Count, ForEach: in.ForEach}, in.Out)
 }

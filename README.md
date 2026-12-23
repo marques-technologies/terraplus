@@ -84,7 +84,7 @@ The [usage guide](docs/usage.md) covers scripts, Kubernetes recipes, conflicts a
 
 - Provider schemas can omit rules. `new` runs `terraform validate` for you; after `add`, run it yourself.
 - `add` stops on override files, JSON configuration, and providers that only have aliased configurations.
-- Data sources, `count`, `for_each`, `lifecycle` and blocks with labels are not generated yet.
+- `lifecycle`, `dynamic` blocks and blocks with labels are not generated yet.
 - Sensitive fields take only expressions, so their values stay out of the code. `new` declares the variables for you.
 - Large providers are slow to read: each command takes about 6 seconds with `hashicorp/aws`.
 - It does not write through symbolic links.

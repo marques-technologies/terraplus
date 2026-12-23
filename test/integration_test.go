@@ -81,6 +81,8 @@ func TestAnyProvider(t *testing.T) {
 	must(t, dir, bin, "add", "random_password", "--label", "db", "--set", "length=20", "--set", "keepers.a=1", "--write")
 	must(t, dir, bin, "add", "helm_release", "--label", "web", "--set", "name=web", "--set", "chart=nginx", "--set", "timeout=60",
 		"--set", "set[0].name=a", "--set", "set[0].value=b", "--expr", "description=random_password.db.id", "--set", "postrender.binary_path=x", "--write")
+	must(t, dir, bin, "add", "random_password", "--label", "many", "--count", "2", "--set", "length=20", "--expr", "keepers.index=count.index", "--write")
+	must(t, dir, bin, "add", "random_password", "--label", "each", "--for-each", `toset(["a", "b"])`, "--set", "length=20", "--expr", "keepers.name=each.key", "--out", "each.tf", "--write")
 	must(t, dir, "terraform", "fmt", "-check")
 	must(t, dir, "terraform", "validate")
 }

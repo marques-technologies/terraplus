@@ -53,7 +53,7 @@ func TestAddAnyProviderRefusals(t *testing.T) {
 		{[]string{"aws_security_group", "--label", "x", "--set", "ingress=[{}]"}, "empty object"},
 		{[]string{"aws_security_group", "--label", "x", "--expr", "name=var.nope"}, "var.nope is not declared"},
 		{[]string{"aws_security_group", "--label", "x", "--expr", "name=\"a\"\nvpc_id = \"b\""}, "not a valid expression"},
-		{[]string{"aws_security_group", "--label", "x", "--expr", "name=count.index"}, "does not generate count"},
+		{[]string{"aws_security_group", "--label", "x", "--expr", "name=count.index"}, "use --count"},
 		{[]string{"google_project", "--label", "x"}, `does not declare the provider "google"`},
 		{[]string{"terraform_data", "--label", "x"}, "built into Terraform"},
 	} {

@@ -22,6 +22,8 @@ type addFlags struct {
 	entries []string
 	set     []string
 	expr    []string
+	count   string
+	forEach string
 }
 
 func (a *app) add() *cobra.Command {
@@ -37,6 +39,9 @@ Any resource of an installed provider works. Give its fields with --set, or with
 --expr for references and other expressions. In a terminal, terraplus asks for what
 is missing.
 
+With --count or --for-each the block has several instances, and --expr can use
+count.index, each.key and each.value.
+
 With --data, TYPE is a data source, which reads something that already exists.
 
 These types also have a guided recipe with fewer choices:
@@ -45,6 +50,7 @@ These types also have a guided recipe with fewer choices:
   terraplus add aws_s3_bucket --label logs --set bucket=my-logs --set tags.Team=web
   terraplus add aws_subnet --label a --expr vpc_id=aws_vpc.main.id --set cidr_block=10.0.1.0/24
   terraplus add kubernetes_deployment_v1 --label api --name api --image nginx:1.29
+  terraplus add aws_subnet --label a --count 2 --expr vpc_id=aws_vpc.main.id --expr 'cidr_block="10.0.${count.index}.0/24"'
   terraplus add --data aws_vpc --label main --set tags.Name=main`,
 		Args: func(_ *cobra.Command, args []string) error {
 			if len(args) > 1 || (len(args) == 0 && a.ui == nil) {
@@ -114,6 +120,8 @@ These types also have a guided recipe with fewer choices:
 		}
 	}
 	f.StringArrayVar(&flags.entries, "entry", nil, "recipe: ConfigMap entry KEY=VALUE, can be repeated; no secrets")
+	f.StringVar(&flags.count, "count", "", "expression for the number of instances, such as 2")
+	f.StringVar(&flags.forEach, "for-each", "", "map or set with one instance per item, such as 'toset([\"a\", \"b\"])'")
 	f.StringVar(&out, "out", "", "name of a new .tf file for the block")
 	f.BoolVar(&data, "data", false, "add a data source instead of a resource")
 	f.BoolVar(&create, "write", false, "create the file; existing files are never changed")
@@ -150,7 +158,12 @@ func (a *app) resource(cmd *cobra.Command, t *proposal.Target, flags addFlags) (
 	forms := wizard.Forms{UI: a.ui, Labels: t.Module.Labels}
 	_, labeled := given["label"]
 	recipeFlags := len(given) > 1 || (len(given) == 1 && !labeled) || len(flags.entries) > 0
-	generic := len(flags.set)+len(flags.expr) > 0
+	generic := len(flags.set)+len(flags.expr) > 0 || cmd.Flags().Changed("count") || cmd.Flags().Changed("for-each")
+	for _, name := range []string{"count", "for-each"} {
+		if v, _ := cmd.Flags().GetString(name); cmd.Flags().Changed(name) && strings.TrimSpace(v) == "" {
+			return nil, false, exit.Usagef("--%s is empty", name)
+		}
+	}
 
 	if t.UsesRecipe() && !generic && (recipe.Tested(t.Entry.Version) || recipeFlags || a.ui == nil) {
 		r := recipe.Fixed{Kind: typ, Values: given}
@@ -194,7 +207,7 @@ func (a *app) resource(cmd *cobra.Command, t *proposal.Target, flags addFlags) (
 	if err != nil {
 		return nil, false, err
 	}
-	g := recipe.Generic{Resource: typ, Label: given["label"], Settings: settings}
+	g := recipe.Generic{Resource: typ, Label: given["label"], Settings: settings, Count: flags.count, ForEach: flags.forEach}
 	if labeled {
 		if err := recipe.CheckLabel(g.Label); err != nil {
 			return nil, false, err
