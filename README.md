@@ -89,17 +89,19 @@ The [usage guide](docs/usage.md) covers scripts, Kubernetes recipes, conflicts a
 - It does not write through symbolic links.
 - Runs on Linux and macOS. On Windows, use WSL.
 
-## Privacy and safety
+## Security
 
-- It does not read state, kubeconfig or `.tfvars`, and has no telemetry.
-- `new` reads provider names and versions from registry.terraform.io, and runs `terraform init` only after you agree.
-- Lookups start the plugins installed in `.terraform`. Use it only in directories you trust.
+`terraplus` never reads your state, kubeconfig or `.tfvars`, and has no telemetry. Lookups start the provider plugins
+installed in the module, so use it only in directories you trust.
+
+[SECURITY.md](SECURITY.md) lists everything it reads, writes, runs and sends, and how to report a vulnerability.
 
 ## Documentation
 
 | Topic | Where |
 | --- | --- |
 | Usage guide | [docs/usage.md](docs/usage.md) |
+| Security | [SECURITY.md](SECURITY.md) |
 | Product specification | [docs/product/spec.md](docs/product/spec.md) |
 | Code organization | [docs/architecture/overview.md](docs/architecture/overview.md) |
 | Decisions | [docs/decisions/](docs/decisions/) |
