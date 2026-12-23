@@ -143,6 +143,26 @@ func TestNewManyProvidersAndSecrets(t *testing.T) {
 	read(t, dir, "dns_record.tf")
 }
 
+func TestNewSaysWhatItFilledWithNull(t *testing.T) {
+	w, out := setup(uitest.Script{
+		"Select your providers":                            "hashicorp/aws",
+		"provider aws: region":                             "sa-east-1",
+		"Select resources":                                 "aws_security_group",
+		"Configure optional fields of aws_security_group?": "yes",
+		"Optional fields of aws_security_group":            "ingress",
+		"aws_security_group: Block label":                  "web",
+		"aws_security_group: ingress":                      `[{from_port=443, to_port=443, protocol="tcp", cidr_blocks=["10.0.0.0/16"]}]`,
+	}, testutil.Cloud[".terraform.lock.hcl"])
+	dir := filepath.Join(testutil.Dir(t), "infra")
+	if err := w.Run(context.Background(), dir, nil); err != nil {
+		t.Fatalf("%v\n%s", err, out)
+	}
+	read(t, dir, "security_group.tf")
+	if !strings.Contains(out.String(), "aws_security_group.web: Filled with null") || !strings.Contains(out.String(), "ingress.self.") {
+		t.Errorf("output:\n%s", out)
+	}
+}
+
 func TestNewWritesNothingWhenRefusedOrInvalid(t *testing.T) {
 	kubernetes := uitest.Script{"Select your providers": "hashicorp/kubernetes"}
 	for name, change := range map[string]func(*wizard.New){

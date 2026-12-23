@@ -95,6 +95,79 @@ func TestSettingErrors(t *testing.T) {
 	}
 }
 
+func TestListOfObjects(t *testing.T) {
+	const note = "ingress.description, ingress.ipv6_cidr_blocks, ingress.prefix_list_ids, ingress.security_groups, ingress.self."
+	want := `ingress = [{
+  cidr_blocks      = ["10.0.0.0/16"]
+  description      = null
+  from_port        = 5432
+  ipv6_cidr_blocks = null
+  prefix_list_ids  = null
+  protocol         = "tcp"
+  security_groups  = null
+  self             = null
+  to_port          = 5432
+}]
+`
+	b := block(t, "aws_security_group")
+	for _, s := range [][]build.Setting{
+		settings("ingress", `[{from_port=5432, to_port=5432, protocol="tcp", cidr_blocks=["10.0.0.0/16"]}]`),
+		settings("ingress[0].from_port", "5432", "ingress[0].to_port", "5432", "ingress[0].protocol", "tcp", "ingress[0].cidr_blocks", `["10.0.0.0/16"]`),
+	} {
+		f := hclwrite.NewEmptyFile()
+		if err := build.Write(f.Body(), b, s); err != nil {
+			t.Fatal(err)
+		}
+		if got := string(hclwrite.Format(f.Bytes())); got != want {
+			t.Errorf("got:\n%s\nwant:\n%s", got, want)
+		}
+		if got := build.NullNote(b, s); !strings.Contains(got, note) {
+			t.Errorf("note = %q", got)
+		}
+	}
+	all := settings("ingress", `[{cidr_blocks=[], description=null, from_port=1, ipv6_cidr_blocks=[], prefix_list_ids=[], protocol="tcp", security_groups=[], self=false, to_port=1}]`)
+	for _, s := range [][]build.Setting{all, settings("ingress", "[]"), settings("name", "x"), settings("tags.A", "b")} {
+		if got := build.NullNote(b, s); got != "" {
+			t.Errorf("%v: note = %q", s, got)
+		}
+	}
+	// Each item keeps its own fields, and references work in one field.
+	s := settings("ingress[1].from_port", "2", "@ingress[0].security_groups", "[aws_security_group.a.id]", "egress", "[{to_port=3}]")
+	f := hclwrite.NewEmptyFile()
+	if err := build.Write(f.Body(), b, s); err != nil {
+		t.Fatal(err)
+	}
+	got := string(f.Bytes())
+	if strings.Count(got, "self") != 3 || !strings.Contains(got, "[aws_security_group.a.id]") {
+		t.Errorf("got:\n%s", got)
+	}
+
+	for _, tt := range []struct {
+		settings []build.Setting
+		want     string
+	}{
+		{settings("ingress", `[{from_prot=1}]`), `no attribute "from_prot". Available: cidr_blocks,`},
+		{settings("ingress", `[{from_port=1}, {from_port=2, sefl=true}]`), `no attribute "sefl"`},
+		{settings("ingress[0].from_prot", "1"), "cidr_blocks, description"},
+		{settings("ingress", "[{}]"), "empty object"},
+		{settings("ingress", "abc"), `such as [{cidr_blocks = ["a", "b"], description = "value"}]`},
+		{settings("ingress", "[1]"), "needs a value of type set(object("},
+		{settings("ingress", `[{from_port="x"}]`), "number"},
+		{settings("ingress[0].from_port", "x"), "type number"},
+		{settings("ingress[1].from_port", "1"), "from 0"},
+		{settings("ingress", "[]", "ingress[0].from_port", "1"), "in parts"},
+		{settings("ingress[0].from_port", "1", "ingress", "[]"), "in parts"},
+	} {
+		if _, err := build.Missing(b, tt.settings); err == nil || !strings.Contains(err.Error(), tt.want) {
+			t.Errorf("%v: %v", tt.settings, err)
+		}
+	}
+	// The suggested value must work.
+	if _, err := build.Missing(b, settings("ingress", `[{cidr_blocks = ["a", "b"], description = "value"}]`)); err != nil {
+		t.Error(err)
+	}
+}
+
 func TestMissingFollowsBlocks(t *testing.T) {
 	b := block(t, "aws_lambda_function")
 	got, err := build.Missing(b, settings("vpc_config.subnet_ids", "[]"))

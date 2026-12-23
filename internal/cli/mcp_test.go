@@ -188,6 +188,7 @@ func TestMCPPreviewMatchesAdd(t *testing.T) {
 	}{
 		{"blocks and references", testutil.Cloud, "aws_security_group", "web", []string{"tags.Team=web"}, []string{"vpc_id=aws_vpc.main.id"}, "", exit.OK, "Preview of security_group.tf"},
 		{"nested attributes", testutil.Cloud, "cloudflare_ruleset", "r", []string{"kind=zone", "name=n", "phase=ddos_l7", "rules[0].action=block", "rules[0].expression=a"}, nil, "", exit.OK, `no provider "cloudflare" block`},
+		{"list of objects", testutil.Cloud, "aws_security_group", "web", []string{"ingress[0].from_port=443"}, nil, "", exit.OK, "Filled with null"},
 		{"recipe type from the schema", nil, "kubernetes_namespace_v1", "app", []string{"metadata.name=x"}, nil, "", exit.OK, "Preview of main.tf"},
 		{"other file", testutil.Cloud, "aws_security_group", "web", nil, nil, "team.tf", exit.OK, "Preview of team.tf"},
 		{"file is taken", taken, "aws_security_group", "web", nil, nil, "", exit.OK, "--out security_group_web.tf"},

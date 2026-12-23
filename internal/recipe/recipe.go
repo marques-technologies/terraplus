@@ -29,7 +29,7 @@ type Recipe interface {
 	// HCL generates the formatted block for a provider version and schema.
 	HCL(version string, block *tfjson.SchemaBlock) ([]byte, error)
 	// Summary explains the result, apart from what the provider requires.
-	Summary(source, version string) []string
+	Summary(source, version string, block *tfjson.SchemaBlock) []string
 }
 
 // CheckLabel validates the block label against Terraform's rules.
@@ -74,11 +74,12 @@ func (g Generic) HCL(_ string, block *tfjson.SchemaBlock) ([]byte, error) {
 	return hclwrite.Format(f.Bytes()), nil
 }
 
-func (g Generic) Summary(source, version string) []string {
-	return []string{
-		fmt.Sprintf("%q identifies the block in the module.", g.Label),
-		fmt.Sprintf("Generated from the schema of %s %s, which can omit rules. Check it with terraform validate.", source, version),
+func (g Generic) Summary(source, version string, block *tfjson.SchemaBlock) []string {
+	out := []string{fmt.Sprintf("%q identifies the block in the module.", g.Label)}
+	if note := build.NullNote(block, g.Settings); note != "" {
+		out = append(out, note)
 	}
+	return append(out, fmt.Sprintf("Generated from the schema of %s %s, which can omit rules. Check it with terraform validate.", source, version))
 }
 
 // Param is a choice of a recipe. Name is also the CLI flag.
@@ -242,7 +243,7 @@ func (f Fixed) HCL(version string, block *tfjson.SchemaBlock) ([]byte, error) {
 	return hclwrite.Format(file.Bytes()), nil
 }
 
-func (f Fixed) Summary(source, version string) []string {
+func (f Fixed) Summary(source, version string, _ *tfjson.SchemaBlock) []string {
 	out := []string{fmt.Sprintf("%q identifies the block in the module. %q is the name in the cluster.", f.BlockLabel(), f.get("name"))}
 	out = append(out, find(f.Kind).summary(f)...)
 	return append(out, fmt.Sprintf("Recipe tested with %s %s.", source, version))

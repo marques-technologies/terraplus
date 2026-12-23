@@ -226,6 +226,7 @@ type draft struct {
 	files     []write.File
 	labels    map[string][]string
 	variables map[string]string // name to type
+	notes     []string          // about the resources, shown with the files
 }
 
 var notIdentifier = regexp.MustCompile(`[^A-Za-z0-9_]+`)
@@ -316,6 +317,11 @@ func (n New) resources(ctx context.Context, ix *schema.Index, forms Forms, d *dr
 			return err
 		}
 		d.add(r.File(), block)
+		if g, ok := r.(recipe.Generic); ok {
+			if note := build.NullNote(e.Block, g.Settings); note != "" {
+				d.notes = append(d.notes, typ+"."+g.Label+": "+note)
+			}
+		}
 		d.labels[typ] = append(d.labels[typ], r.BlockLabel())
 	}
 	return nil
@@ -374,6 +380,16 @@ func (n New) finish(ctx context.Context, dir, staging string, providers []scaffo
 	for _, f := range files {
 		if f.Name != ".gitignore" {
 			fmt.Fprintf(n.Out, "--- %s\n\n%s\n", f.Name, f.Content)
+		}
+	}
+	for _, p := range providers {
+		if note := build.NullNote(p.Schema, p.Settings); p.Schema != nil && note != "" {
+			fmt.Fprintf(n.Out, "provider %q: %s\n", p.Name(), note)
+		}
+	}
+	if d != nil {
+		for _, note := range d.notes {
+			fmt.Fprintln(n.Out, note)
 		}
 	}
 	ok, err := n.UI.Confirm(ctx, question, "", yes)
