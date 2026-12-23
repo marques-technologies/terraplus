@@ -86,7 +86,7 @@ The [usage guide](docs/usage.md) covers scripts, Kubernetes recipes, conflicts a
 - `add` stops on override files, JSON configuration, and providers that only have aliased configurations.
 - `lifecycle`, `dynamic` blocks and blocks with labels are not generated yet.
 - Sensitive fields take only expressions, so their values stay out of the code. `new` declares the variables for you.
-- Large providers are slow to read: each command takes about 6 seconds with `hashicorp/aws`.
+- Large providers are slow to read the first time: about 6 seconds with `hashicorp/aws`, and under 1 second after that.
 - It does not write through symbolic links.
 - Runs on Linux and macOS. On Windows, use WSL.
 

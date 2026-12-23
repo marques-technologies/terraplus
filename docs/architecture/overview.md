@@ -22,13 +22,13 @@ cmd/terraplus → cli ─┬→ mcp ─┬→ lookup → schema  the same lookup
 | `ui` | Lists with search and forms. `uitest` answers from a script, for tests |
 | `proposal` | Joins the others and applies the conflict rules. Shared by any future interface |
 | `module` | Reads the top-level `.tf` files, checks providers and references, picks the destination file |
-| `schema` | Reads `.terraform.lock.hcl`, gets the provider schema, searches it, keeps it in memory for `mcp` |
+| `schema` | Reads `.terraform.lock.hcl`, gets the provider schema, searches it, keeps it in memory for `mcp` and on disk between commands |
 | `build` | Turns settings such as `tags.Env=dev` into HCL for any schema block, and lists what is missing |
 | `recipe` | The generic recipe for any resource and the reviewed Kubernetes ones |
 | `scaffold` | Files and destination rules of `new` |
 | `registry` | Reads registry.terraform.io |
 | `terraform` | Runs `init`, `validate` and `providers schema` in temporary directories |
-| `write` | The only package that creates files: exclusive creation, no links, no deletion |
+| `write` | The only package that creates files: in a module, exclusive creation, no links, no deletion; it also replaces the cache files |
 | `text`, `exit`, `testutil` | Safe text for the terminal, exit codes, test modules with slices of real schemas |
 
 ## What `add` does

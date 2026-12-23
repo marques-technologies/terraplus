@@ -41,12 +41,13 @@ func Main(args []string, stdin *os.File, stdout, stderr io.Writer) int {
 		in:  stdin,
 		out: stdout,
 		err: stderr,
-		run: schema.Terraform,
+		run: schema.Stored(schema.Terraform),
 		wizard: wizard.New{
 			Registry:  registry.Default(),
 			Available: func() error { _, err := terraform.Find(); return err },
 			Install:   terraform.Init,
 			Validate:  terraform.Validate,
+			Schema:    schema.Terraform, // its temporary module never repeats: nothing to cache
 		},
 	}
 	if out, ok := stdout.(*os.File); ok && term.IsTerminal(int(stdin.Fd())) && term.IsTerminal(int(out.Fd())) {

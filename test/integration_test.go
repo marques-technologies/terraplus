@@ -9,6 +9,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 
@@ -21,9 +22,15 @@ func command(t *testing.T, dir, name string, args ...string) (string, error) {
 	cmd := exec.Command(name, args...)
 	cmd.Dir = dir
 	cmd.Env = append(os.Environ(), "CHECKPOINT_DISABLE=1")
+	if filepath.Base(name) == "terraplus" {
+		cmd.Env = append(cmd.Env, "XDG_CACHE_HOME="+cacheHome(name))
+	}
 	out, err := cmd.CombinedOutput()
 	return string(out), err
 }
+
+// cacheHome keeps the cache of a test apart from the user's, next to the binary.
+func cacheHome(bin string) string { return filepath.Join(filepath.Dir(bin), "cache") }
 
 func must(t *testing.T, dir, name string, args ...string) string {
 	t.Helper()
@@ -45,7 +52,9 @@ func binary(t *testing.T) string {
 func checkMCP(t *testing.T, dir, bin string) {
 	t.Helper()
 	client := mcp.NewClient(&mcp.Implementation{Name: "test", Version: "1"}, nil)
-	session, err := client.Connect(t.Context(), &mcp.CommandTransport{Command: exec.Command(bin, "mcp", "--chdir", dir)}, nil)
+	server := exec.Command(bin, "mcp", "--chdir", dir)
+	server.Env = append(os.Environ(), "XDG_CACHE_HOME="+cacheHome(bin))
+	session, err := client.Connect(t.Context(), &mcp.CommandTransport{Command: server}, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -108,6 +117,12 @@ func TestKubernetesFlow(t *testing.T) {
 		t.Errorf("search:\n%s", out)
 	}
 	must(t, dir, bin, "explain", "kubernetes_deployment_v1", "spec.template")
+	if runtime.GOOS == "linux" { // macOS has no variable for the cache directory
+		cached, _ := filepath.Glob(filepath.Join(cacheHome(bin), "terraplus", "schemas", "*.json.gz"))
+		if len(cached) != 1 {
+			t.Errorf("cached schemas = %v", cached)
+		}
+	}
 	checkMCP(t, dir, bin)
 	must(t, dir, bin, namespace...)
 	if !maps.Equal(before, testutil.Snapshot(t, dir)) {

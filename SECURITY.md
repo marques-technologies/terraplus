@@ -21,6 +21,9 @@ Fixes go to the latest version.
   followed.
 - Values of sensitive fields are refused in the generated code. Use a variable or another reference.
   Fields count as sensitive when the provider marks them that way in its schema.
+- Without asking, only a cache of provider schemas, outside the module: `terraplus/schemas` in your cache directory,
+  readable only by you. It holds what Terraform says about the providers, nothing from your module. Remove it at any
+  time, or set `TERRAPLUS_NO_CACHE=1`.
 
 ## What it runs
 

@@ -49,7 +49,10 @@ creates them with --write.`,
 					return exit.Usagef("--write needs every argument. Missing: %s. Without --write, terraplus asks for them and confirms at the end", strings.Join(missing, ", "))
 				}
 				w := a.wizard
-				w.UI, w.Out, w.Schema = a.ui, a.out, a.run
+				w.UI, w.Out = a.ui, a.out
+				if w.Schema == nil {
+					w.Schema = a.run
+				}
 				return w.Run(cmd.Context(), dir, list)
 			}
 

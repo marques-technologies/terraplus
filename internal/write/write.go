@@ -1,4 +1,5 @@
-// Package write creates new files. It never overwrites, follows links or deletes.
+// Package write creates files. In a module it never overwrites, follows links or
+// deletes. Only Replace overwrites, and it is for the files of terraplus itself.
 package write
 
 import (
@@ -35,6 +36,24 @@ func CheckPath(dir string) error {
 		}
 		p = parent
 	}
+}
+
+// Replace writes a file of the cache of terraplus, readable only by the user. Readers
+// see the old content or the new one, never a part. Never use it in a module.
+func Replace(dir, name string, content []byte) error {
+	if err := os.MkdirAll(dir, 0o700); err != nil {
+		return err
+	}
+	tmp, err := os.CreateTemp(dir, ".new-*") // mode 0600
+	if err != nil {
+		return err
+	}
+	defer os.Remove(tmp.Name()) // nothing left to remove after the rename
+	_, err = tmp.Write(content)
+	if err := errors.Join(err, tmp.Close()); err != nil {
+		return err
+	}
+	return os.Rename(tmp.Name(), filepath.Join(dir, name))
 }
 
 // Create creates the files in dir, in order, each one only if the name is free. On
