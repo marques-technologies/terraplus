@@ -1,0 +1,87 @@
+// Package testutil builds temporary modules for tests, backed by a slice of the
+// real hashicorp/kubernetes 3.6.0 schema.
+package testutil
+
+import (
+	"context"
+	_ "embed"
+	"os"
+	"path/filepath"
+	"testing"
+
+	"github.com/marques-technologies/terraplus/internal/schema"
+)
+
+//go:embed testdata/kubernetes-3.6.0.json
+var kubernetes []byte
+
+const Terraform = `terraform {
+  required_providers {
+    kubernetes = {
+      source  = "hashicorp/kubernetes"
+      version = "3.6.0"
+    }
+  }
+}
+`
+
+const Provider = `provider "kubernetes" {
+  config_path    = "~/.kube/config"
+  config_context = "kind-dev"
+}
+`
+
+// Files maps file names to contents.
+type Files map[string]string
+
+// Module writes an initialized module plus the given files and returns its
+// directory. An empty content removes a default file.
+func Module(t testing.TB, files Files) string {
+	t.Helper()
+	all := Files{
+		"terraform.tf":        Terraform,
+		"providers.tf":        Provider,
+		".terraform.lock.hcl": Lock("3.6.0"),
+	}
+	for name, content := range files {
+		all[name] = content
+	}
+	dir := t.TempDir()
+	for name, content := range all {
+		if content == "" {
+			continue
+		}
+		if err := os.WriteFile(filepath.Join(dir, name), []byte(content), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	return dir
+}
+
+// Lock returns a lock file that selects a version of the Kubernetes provider.
+func Lock(version string) string {
+	return "provider \"registry.terraform.io/hashicorp/kubernetes\" {\n  version = \"" + version + "\"\n}\n"
+}
+
+// Runner returns the recorded schema instead of running Terraform.
+func Runner(context.Context, string, *schema.Lock) ([]byte, error) {
+	return kubernetes, nil
+}
+
+// Snapshot returns every file under dir with its content.
+func Snapshot(t testing.TB, dir string) Files {
+	t.Helper()
+	out := Files{}
+	err := filepath.WalkDir(dir, func(path string, d os.DirEntry, err error) error {
+		if err != nil || !d.Type().IsRegular() {
+			return err
+		}
+		b, err := os.ReadFile(path)
+		out[path] = string(b)
+		return err
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	return out
+}

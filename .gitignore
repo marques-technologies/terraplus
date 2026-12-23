@@ -1,0 +1,13 @@
+/bin/
+/dist/
+*.test
+coverage.out
+.env
+.claude/settings.local.json
+
+# Terraform leftovers from manual tests
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfplan
+*.tfvars
