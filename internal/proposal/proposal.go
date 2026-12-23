@@ -17,23 +17,23 @@ import (
 	"github.com/terra-plus/terraplus/internal/write"
 )
 
-// Target is a module ready to receive a resource of one type.
+// Target is a module ready to receive a resource or data source of one type.
 type Target struct {
 	Module *module.Module
 	Entry  schema.Entry
 }
 
-// Open reads the module in dir and the schema of a resource type, which load provides.
-func Open(ctx context.Context, dir, resourceType string, load func(context.Context) (*schema.Index, error)) (*Target, error) {
+// Open reads the module in dir and the schema of a type, which load provides.
+func Open(ctx context.Context, dir string, kind schema.Kind, resourceType string, load func(context.Context) (*schema.Index, error)) (*Target, error) {
 	m, err := module.Load(dir)
 	if err != nil {
 		return nil, err
 	}
-	return OpenIn(ctx, m, resourceType, load)
+	return OpenIn(ctx, m, kind, resourceType, load)
 }
 
 // OpenIn is Open for a module that was already read, which can hold planned resources.
-func OpenIn(ctx context.Context, m *module.Module, resourceType string, load func(context.Context) (*schema.Index, error)) (*Target, error) {
+func OpenIn(ctx context.Context, m *module.Module, kind schema.Kind, resourceType string, load func(context.Context) (*schema.Index, error)) (*Target, error) {
 	source, err := m.ProviderFor(resourceType)
 	if err != nil {
 		return nil, err
@@ -42,18 +42,34 @@ func OpenIn(ctx context.Context, m *module.Module, resourceType string, load fun
 	if err != nil {
 		return nil, err
 	}
-	for _, e := range ix.Find(resourceType, schema.Managed) {
-		if e.Source == source {
-			return &Target{m, e}, nil
+	offered := func(kind schema.Kind) (schema.Entry, bool) {
+		for _, e := range ix.Find(resourceType, kind) {
+			if e.Source == source {
+				return e, true
+			}
+		}
+		return schema.Entry{}, false
+	}
+	if e, ok := offered(kind); ok {
+		return &Target{m, e}, nil
+	}
+	hint, other := "Try terraplus search.", schema.Data
+	if kind == schema.Data {
+		other = schema.Managed
+	}
+	if _, ok := offered(other); ok {
+		hint = "It is a data source: use --data (data: true over MCP)."
+		if other == schema.Managed {
+			hint = "It is a resource: remove --data (data: true over MCP)."
 		}
 	}
-	return nil, exit.Usagef("%s does not exist as a resource in %s, as installed in this module. Try terraplus search.",
-		resourceType, strings.TrimPrefix(source, module.Registry))
+	return nil, exit.Usagef("%s does not exist as a %s in %s, as installed in this module. %s",
+		resourceType, kind, strings.TrimPrefix(source, module.Registry), hint)
 }
 
 // UsesRecipe reports whether the type has a reviewed recipe for this provider.
 func (t *Target) UsesRecipe() bool {
-	return t.Entry.Source == module.KubernetesSource && recipe.Has(t.Entry.Type)
+	return t.Entry.Kind == schema.Managed && t.Entry.Source == module.KubernetesSource && recipe.Has(t.Entry.Type)
 }
 
 // Proposal is a change that can be shown and then written.
@@ -73,9 +89,18 @@ type Proposal struct {
 	module *module.Module
 }
 
-// Add prepares the addition of a resource. Nothing is written.
+// Add prepares the addition of a resource or data source. Nothing is written.
 func (t *Target) Add(r recipe.Recipe, out string) (*Proposal, error) {
 	m := t.Module
+	address, find := r.Type()+"."+r.BlockLabel(), m.Find
+	if t.Entry.Kind == schema.Data {
+		g, ok := r.(recipe.Generic)
+		if !ok {
+			return nil, exit.Failuref("%s has no recipe as a data source", r.Type())
+		}
+		g.Data = true
+		r, address, find = g, "data."+address, m.FindData
+	}
 	content, err := r.HCL(t.Entry.Version, t.Entry.Block)
 	if err != nil {
 		return nil, err
@@ -83,8 +108,8 @@ func (t *Target) Add(r recipe.Recipe, out string) (*Proposal, error) {
 	if err := m.CheckReferences(content); err != nil {
 		return nil, err
 	}
-	p := &Proposal{Address: r.Type() + "." + r.BlockLabel(), module: m}
-	if old, ok := m.Find(r.Type(), r.BlockLabel()); ok {
+	p := &Proposal{Address: address, module: m}
+	if old, ok := find(r.Type(), r.BlockLabel()); ok {
 		if !equivalent(old.Source, content) {
 			return nil, exit.Conflictf("%s is already declared at %s with different content, or content that cannot be compared.\nNothing was changed. Use another --label or review the existing block.", p.Address, old.Pos)
 		}

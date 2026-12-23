@@ -58,8 +58,7 @@ terraplus add kubernetes_namespace_v1 --label app --name custor-dev
 ```
 
 In an existing, initialized module, start at `search`. The search separates managed resources from data sources. To
-create the namespace, pick the resource. To read one that already exists, use a data source, whose generation is left for
-another version.
+create the namespace, pick the resource. To read one that already exists, use a data source, which `add --data` generates.
 
 The assistant explains that `app` identifies the block inside the module and `custor-dev` is the name in the cluster. The
 recipe asks for an explicit name as a product decision. The panel must distinguish that choice from a provider

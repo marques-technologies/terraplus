@@ -33,7 +33,8 @@ The scope comes from the [specification](docs/product/spec.md).
 
 ## Next
 
-- [ ] Data sources, `count`, `for_each`
+- [x] Data sources, with `add --data`
+- [ ] `count`, `for_each`
 - [ ] Schema cache, for large providers such as `hashicorp/aws`
 
 ## Optional

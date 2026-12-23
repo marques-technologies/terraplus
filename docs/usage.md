@@ -14,6 +14,20 @@ terraplus explain kubernetes_deployment_v1 spec.template
 
 The second argument of `explain` opens nested blocks. `--data` picks the data source when a resource has the same name.
 
+## Data sources
+
+A data source reads something that already exists, without managing it. Add one with `--data`, and refer to it as
+`data.TYPE.LABEL`:
+
+```sh
+terraplus add --data aws_vpc --label shared --set tags.Name=shared --write
+terraplus add aws_subnet --label a --set cidr_block=10.0.1.0/24 --expr vpc_id=data.aws_vpc.shared.id --write
+```
+
+It goes to `data_TYPE.tf`, without the provider in the name, or to `main.tf` when it is the first block of the module.
+The schema rarely marks what is needed to find the object, so check it with `terraform validate` and `terraform plan`.
+Guided `new` does not offer data sources yet.
+
 ## Coding agents
 
 `terraplus mcp` is a [Model Context Protocol](https://modelcontextprotocol.io/) server, so an agent reads the
@@ -22,7 +36,7 @@ writes files. Its tools are:
 
 - `search` and `explain`, as in the terminal.
 - `preview_add`: the block, the file it belongs in and any conflict, with the rules of `add`. It takes `type`, `label`,
-  `set`, `expr` and `out`, like the flags. The Kubernetes recipes are not available here. When the resource refers to
+  `set`, `expr`, `out` and `data`, like the flags. The Kubernetes recipes are not available here. When the resource refers to
   others that are also new, `before` lists them in the order to create them, with the same arguments, and the answer
   previews all of them.
 

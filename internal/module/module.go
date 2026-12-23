@@ -35,7 +35,7 @@ type Pos struct {
 
 func (p Pos) String() string { return fmt.Sprintf("%s:%d", p.File, p.Line) }
 
-// Resource is a managed resource declared in the module.
+// Resource is a resource or data source declared in the module.
 type Resource struct {
 	Type, Name string
 	Pos        Pos
@@ -64,6 +64,7 @@ type Provider struct {
 type Module struct {
 	Dir          string
 	Resources    []Resource
+	DataSources  []Resource
 	Requirements []Requirement
 	Providers    []Provider
 	hasCalls     bool
@@ -164,6 +165,12 @@ func (m *Module) addFile(name string, src []byte) error {
 			m.declared["var."+b.Labels[0]] = true
 		case b.Type == "data" && len(b.Labels) == 2:
 			m.declared["data."+b.Labels[0]+"."+b.Labels[1]] = true
+			m.DataSources = append(m.DataSources, Resource{
+				Type:   b.Labels[0],
+				Name:   b.Labels[1],
+				Pos:    pos,
+				Source: src[b.TypeRange.Start.Byte:b.CloseBraceRange.End.Byte],
+			})
 		case b.Type == "locals":
 			for name := range b.Body.Attributes {
 				m.declared["local."+name] = true
@@ -232,7 +239,16 @@ func NormalizeSource(s string) string {
 
 // Find returns the resource with the given address, if declared.
 func (m *Module) Find(typ, name string) (Resource, bool) {
-	for _, r := range m.Resources {
+	return find(m.Resources, typ, name)
+}
+
+// FindData is Find for data sources.
+func (m *Module) FindData(typ, name string) (Resource, bool) {
+	return find(m.DataSources, typ, name)
+}
+
+func find(list []Resource, typ, name string) (Resource, bool) {
+	for _, r := range list {
 		if r.Type == typ && r.Name == name {
 			return r, true
 		}

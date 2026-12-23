@@ -27,22 +27,25 @@ type addFlags struct {
 func (a *app) add() *cobra.Command {
 	flags := addFlags{params: map[string]*string{}}
 	var out string
-	var create bool
+	var create, data bool
 	cmd := &cobra.Command{
 		Use:   "add [TYPE]",
-		Short: "Preview a new resource of any provider, or create its file with --write",
+		Short: "Preview a new resource or data source, or create its file with --write",
 		Long: `Preview a new resource and the file it belongs in. With --write, create that file.
 
 Any resource of an installed provider works. Give its fields with --set, or with
 --expr for references and other expressions. In a terminal, terraplus asks for what
 is missing.
 
+With --data, TYPE is a data source, which reads something that already exists.
+
 These types also have a guided recipe with fewer choices:
   ` + strings.Join(recipe.Kinds(), "\n  "),
 		Example: `  terraplus add
   terraplus add aws_s3_bucket --label logs --set bucket=my-logs --set tags.Team=web
   terraplus add aws_subnet --label a --expr vpc_id=aws_vpc.main.id --set cidr_block=10.0.1.0/24
-  terraplus add kubernetes_deployment_v1 --label api --name api --image nginx:1.29`,
+  terraplus add kubernetes_deployment_v1 --label api --name api --image nginx:1.29
+  terraplus add --data aws_vpc --label main --set tags.Name=main`,
 		Args: func(_ *cobra.Command, args []string) error {
 			if len(args) > 1 || (len(args) == 0 && a.ui == nil) {
 				return exit.Usagef("give exactly one argument: TYPE")
@@ -50,17 +53,20 @@ These types also have a guided recipe with fewer choices:
 			return nil
 		},
 		RunE: func(cmd *cobra.Command, args []string) error {
-			asked := len(args) == 0
+			asked, kind := len(args) == 0, schema.Managed
+			if data {
+				kind = schema.Data
+			}
 			var typ string
 			var err error
 			if asked {
-				if typ, err = a.pickType(cmd); err != nil {
+				if typ, err = a.pickType(cmd, kind); err != nil {
 					return err
 				}
 			} else {
 				typ = args[0]
 			}
-			t, err := proposal.Open(cmd.Context(), a.dir, typ, (&schema.Cache{Dir: a.dir, Run: a.run}).Load)
+			t, err := proposal.Open(cmd.Context(), a.dir, kind, typ, (&schema.Cache{Dir: a.dir, Run: a.run}).Load)
 			if err != nil {
 				return err
 			}
@@ -108,26 +114,27 @@ These types also have a guided recipe with fewer choices:
 		}
 	}
 	f.StringArrayVar(&flags.entries, "entry", nil, "recipe: ConfigMap entry KEY=VALUE, can be repeated; no secrets")
-	f.StringVar(&out, "out", "", "name of a new .tf file for the resource")
+	f.StringVar(&out, "out", "", "name of a new .tf file for the block")
+	f.BoolVar(&data, "data", false, "add a data source instead of a resource")
 	f.BoolVar(&create, "write", false, "create the file; existing files are never changed")
 	return cmd
 }
 
-func (a *app) pickType(cmd *cobra.Command) (string, error) {
+func (a *app) pickType(cmd *cobra.Command, kind schema.Kind) (string, error) {
 	ix, err := schema.Load(cmd.Context(), a.dir, a.run)
 	if err != nil {
 		return "", err
 	}
 	var options []ui.Option
-	for _, e := range ix.Resources() {
+	for _, e := range ix.Types(kind) {
 		if !e.Block.Deprecated {
 			options = append(options, ui.Option{Value: e.Type, Detail: module.ShortSource(e.Source)})
 		}
 	}
 	if len(options) == 0 {
-		return "", exit.Failuref("the providers of this module offer no resources")
+		return "", exit.Failuref("the providers of this module offer no %ss", kind)
 	}
-	return a.ui.Pick(cmd.Context(), "Select a resource", options)
+	return a.ui.Pick(cmd.Context(), "Select a "+kind.String(), options)
 }
 
 // resource turns the flags into a recipe, asking for what is missing in a terminal.
@@ -176,8 +183,12 @@ func (a *app) resource(cmd *cobra.Command, t *proposal.Target, flags addFlags) (
 			names = append(names, "entry")
 		}
 		slices.Sort(names)
+		explain := typ
+		if t.Entry.Kind == schema.Data {
+			explain = "--data " + typ
+		}
 		return nil, false, exit.Usagef("--%s does not apply to %s here. Give its fields with --set and --expr. To see them: terraplus explain %s",
-			strings.Join(names, ", --"), typ, typ)
+			strings.Join(names, ", --"), typ, explain)
 	}
 	settings, err := build.ParseAll(flags.set, flags.expr)
 	if err != nil {

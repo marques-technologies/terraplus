@@ -134,6 +134,9 @@ func TestKubernetesFlow(t *testing.T) {
 	}
 	must(t, dir, "terraform", "fmt", "-check")
 	must(t, dir, "terraform", "validate")
+	must(t, dir, bin, "add", "--data", "kubernetes_namespace_v1", "--label", "system", "--set", "metadata.name=kube-system", "--write")
+	must(t, dir, "terraform", "fmt", "-check")
+	must(t, dir, "terraform", "validate")
 	if again := must(t, dir, bin, append(namespace, "--write")...); !strings.Contains(again, "No change needed") {
 		t.Errorf("second run:\n%s", again)
 	}
