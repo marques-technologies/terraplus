@@ -34,6 +34,17 @@ const Provider = `provider "kubernetes" {
 // Files maps file names to contents.
 type Files map[string]string
 
+// Dir is a temporary directory without symbolic links in its path, as terraplus
+// requires for writing. On macOS, t.TempDir goes through one.
+func Dir(t testing.TB) string {
+	t.Helper()
+	dir, err := filepath.EvalSymlinks(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	return dir
+}
+
 // Module writes an initialized module plus the given files and returns its
 // directory. An empty content removes a default file.
 func Module(t testing.TB, files Files) string {
@@ -46,7 +57,7 @@ func Module(t testing.TB, files Files) string {
 	for name, content := range files {
 		all[name] = content
 	}
-	dir := t.TempDir()
+	dir := Dir(t)
 	for name, content := range all {
 		if content == "" {
 			continue
