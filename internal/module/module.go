@@ -70,6 +70,7 @@ type Module struct {
 	unsupported  []string
 	declared     map[string]bool // var.x, local.x, module.x, data.t.x
 	fingerprint  hash.Hash
+	planned      map[string]bool // files added by Plan, which do not exist
 }
 
 // Load reads every configuration file in dir. Syntax errors stop the read;
@@ -79,7 +80,7 @@ func Load(dir string) (*Module, error) {
 	if err != nil {
 		return nil, exit.Failuref("could not read the module: %v", err)
 	}
-	m := &Module{Dir: dir, fingerprint: sha256.New(), declared: map[string]bool{}}
+	m := &Module{Dir: dir, fingerprint: sha256.New(), declared: map[string]bool{}, planned: map[string]bool{}}
 	if lock, err := os.ReadFile(filepath.Join(dir, lockFile)); err == nil {
 		m.record(lockFile, lock)
 	}
@@ -125,9 +126,17 @@ func (m *Module) record(name string, content []byte) {
 	m.fingerprint.Write(content)
 }
 
+// Plan counts a file that was not created as part of the module, so that later
+// previews can refer to it. Only this inventory changes.
+func (m *Module) Plan(name string, content []byte) error {
+	m.planned[name] = true
+	return m.addFile(name, content)
+}
+
 // Same reports whether both inventories read the same files with the same content.
+// One with planned files matches nothing on disk.
 func (m *Module) Same(other *Module) bool {
-	return bytes.Equal(m.fingerprint.Sum(nil), other.fingerprint.Sum(nil))
+	return len(m.planned)+len(other.planned) == 0 && bytes.Equal(m.fingerprint.Sum(nil), other.fingerprint.Sum(nil))
 }
 
 func (m *Module) addFile(name string, src []byte) error {
@@ -419,6 +428,9 @@ func (m *Module) Destination(thematic, out string) (Destination, error) {
 
 // exists uses Lstat: a symbolic link, even a broken one, occupies the name.
 func (m *Module) exists(name string) (bool, error) {
+	if m.planned[name] {
+		return true, nil
+	}
 	_, err := os.Lstat(filepath.Join(m.Dir, name))
 	if errors.Is(err, fs.ErrNotExist) {
 		return false, nil

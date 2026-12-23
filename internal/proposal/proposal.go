@@ -29,6 +29,11 @@ func Open(ctx context.Context, dir, resourceType string, load func(context.Conte
 	if err != nil {
 		return nil, err
 	}
+	return OpenIn(ctx, m, resourceType, load)
+}
+
+// OpenIn is Open for a module that was already read, which can hold planned resources.
+func OpenIn(ctx context.Context, m *module.Module, resourceType string, load func(context.Context) (*schema.Index, error)) (*Target, error) {
 	source, err := m.ProviderFor(resourceType)
 	if err != nil {
 		return nil, err
@@ -101,6 +106,21 @@ func (t *Target) Add(r recipe.Recipe, out string) (*Proposal, error) {
 		p.MissingProvider = local
 	}
 	return p, nil
+}
+
+// Plan counts the resource as part of the module for the next proposals in it, as if its
+// file had been created. It refuses what Write would refuse.
+func (p *Proposal) Plan() error {
+	if p.Existing != nil {
+		return nil
+	}
+	if p.Destination.Occupied {
+		if p.Alternative != "" {
+			return exit.Conflictf("%s already exists and will not be changed. Use --out %s.", p.Destination.File, p.Alternative)
+		}
+		return exit.Conflictf("%s already exists and will not be changed. Use --out name.tf.", p.Destination.File)
+	}
+	return p.module.Plan(p.Destination.File, p.Content)
 }
 
 // Print shows the proposal. With writing, it says that the file is about to be created.

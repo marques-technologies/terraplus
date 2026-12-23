@@ -58,6 +58,13 @@ func checkMCP(t *testing.T, dir, bin string) {
 	if err != nil || r.IsError || !strings.Contains(r.Content[0].(*mcp.TextContent).Text, "Preview of main.tf") {
 		t.Errorf("preview_add: %v, %+v", err, r)
 	}
+	r, err = session.CallTool(t.Context(), &mcp.CallToolParams{Name: "preview_add", Arguments: map[string]any{
+		"type": "kubernetes_config_map_v1", "label": "config", "set": []string{"metadata.name=config"},
+		"expr":   []string{"metadata.namespace=kubernetes_namespace_v1.app.id"},
+		"before": []map[string]any{{"type": "kubernetes_namespace_v1", "label": "app", "set": []string{"metadata.name=custor-dev"}}}}})
+	if err != nil || r.IsError || strings.Count(r.Content[0].(*mcp.TextContent).Text, "Preview of ") != 2 {
+		t.Errorf("preview_add with before: %v, %+v", err, r)
+	}
 	if err := session.Close(); err != nil {
 		t.Errorf("the server did not stop cleanly: %v", err)
 	}

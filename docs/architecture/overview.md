@@ -42,6 +42,9 @@ cmd/terraplus → cli ─┬→ mcp ─┬→ lookup → schema  the same lookup
 7. With `--write` or a confirmation, read the module again and cancel if any configuration file or the lock file changed
    since step 1. Then create the file exclusively, so a file that appears at the last moment is never overwritten.
 
+Over MCP, `preview_add` can receive other new resources to create first. Steps 2 to 6 run for each one, and its block and
+file then count as part of the module for the next ones. That happens only in memory, for one call.
+
 ## What guided `new` does
 
 1. Choose providers and versions, and ask before downloading them.
