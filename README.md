@@ -1,4 +1,27 @@
-# terra+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/banner-dark.svg">
+    <img src="docs/assets/banner-light.svg" alt="Terra+: Infrastructure as Code, simplified." width="760">
+  </picture>
+</p>
+
+<p align="center">
+  <a href="#quick-start">Quick start</a>&nbsp;·&nbsp;
+  <a href="#commands">Commands</a>&nbsp;·&nbsp;
+  <a href="#documentation">Documentation</a>&nbsp;·&nbsp;
+  <a href="ROADMAP.md">Roadmap</a>&nbsp;·&nbsp;
+  <a href="CONTRIBUTING.md">Contributing</a>
+</p>
+
+<p align="center">
+  <a href="https://github.com/marques-technologies/terraplus/actions/workflows/ci.yml"><img src="https://github.com/marques-technologies/terraplus/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI"></a>
+  <a href="go.mod"><img src="https://img.shields.io/github/go-mod/go-version/marques-technologies/terraplus?logo=go&logoColor=white&label=Go&color=00ADD8" alt="Go version"></a>
+  <img src="https://img.shields.io/badge/Terraform-1.17.3%20tested-844FBA?logo=terraform&logoColor=white" alt="Tested with Terraform 1.17.3">
+  <img src="https://img.shields.io/badge/Kubernetes%20provider-3.6.0-326CE5?logo=kubernetes&logoColor=white" alt="Kubernetes provider 3.6.0">
+  <img src="https://img.shields.io/badge/HCL-v2-1450D2" alt="HCL v2">
+  <img src="https://img.shields.io/badge/platform-Linux-FCC624?logo=linux&logoColor=black" alt="Tested on Linux">
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-Apache--2.0-0284C7" alt="License: Apache 2.0"></a>
+</p>
 
 Look up Terraform resources and preview new ones from the terminal, using the provider version your module actually has.
 

@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 370 370" role="img" aria-labelledby="t">
+  <title id="t">Terra+</title>
+  <defs>
+    <linearGradient id="bar" x1="0" y1="1" x2="1" y2="0"><stop stop-color="#6486ff"/><stop offset="1" stop-color="#3f63ee"/></linearGradient>
+    <linearGradient id="side" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#1238a8"/><stop offset="1" stop-color="#1450d2"/></linearGradient>
+    <linearGradient id="top" x1="0" y1="1" x2="1" y2="0"><stop stop-color="#14b4ff"/><stop offset="1" stop-color="#19c6ff"/></linearGradient>
+    <linearGradient id="front" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#17c3ff"/><stop offset="1" stop-color="#0a97ef"/></linearGradient>
+  </defs>
+  <g>
+    <path d="M91.9 145.4L262 48.2L199 12.2L28.9 109.4Z" fill="url(#bar)"/>
+    <path d="M91.9 145.4L28.9 109.4L28.9 177.8L91.9 213.8Z" fill="url(#side)"/>
+    <path d="M148.6 113L85.6 77" fill="none" stroke="#3b5bdb" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+    <path d="M205.3 80.6L142.3 44.6" fill="none" stroke="#3b5bdb" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+    <path d="M28.9 109.4L91.9 145.4L262 48.2" fill="none" stroke="#93b4ff" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+    <path d="M170 190L327.5 100L264.5 64L107 154Z" fill="url(#top)"/>
+    <path d="M233 154L327.5 100L327.5 139.6L233 193.6Z" fill="#0aa5ee"/>
+    <path d="M170 190L107 154L107 312.4L170 348.4Z" fill="url(#side)"/>
+    <path d="M170 190L233 154L233 312.4L170 348.4Z" fill="url(#front)"/>
+    <path d="M233 154L233 154L170 118" fill="none" stroke="#0b8fdc" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+    <path d="M280.2 166.6L280.2 127L217.2 91" fill="none" stroke="#0b8fdc" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+    <path d="M107.6 233.6L170 269.2L232.4 233.6" fill="none" stroke="#0a4fb0" stroke-width="5" stroke-linejoin="round" stroke-linecap="butt"/>
+    <path d="M107 154L170 190L327.5 100" fill="none" stroke="#7ff0ff" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+    <path d="M170 190L170 348.4" fill="none" stroke="#7ff0ff" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+    <path d="M284.7 189.3L309.9 174.9L309.9 212.3L342.6 193.6L342.6 222.4L309.9 241.1L309.9 278.6L284.7 293L284.7 255.5L251.9 274.2L251.9 245.4L284.7 226.7Z" fill="#12b9f5"/>
+  </g>
+</svg>
