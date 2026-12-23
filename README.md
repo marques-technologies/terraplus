@@ -17,11 +17,11 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/terra-plus/terraplus/actions/workflows/ci.yml"><img src="https://github.com/terra-plus/terraplus/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI"></a>
-  <a href="go.mod"><img src="https://img.shields.io/github/go-mod/go-version/terra-plus/terraplus?logo=go&logoColor=white&label=Go&color=00ADD8" alt="Go version"></a>
-  <img src="https://img.shields.io/badge/Terraform-1.17.3%20tested-844FBA?logo=terraform&logoColor=white" alt="Tested with Terraform 1.17.3">
-  <img src="https://img.shields.io/badge/platform-Linux%20%7C%20macOS-334155" alt="Runs on Linux and macOS">
-  <a href="LICENSE"><img src="https://img.shields.io/badge/license-Apache--2.0-0284C7" alt="License: Apache 2.0"></a>
+  <a href="https://github.com/terra-plus/terraplus/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/terra-plus/terraplus/ci.yml?branch=main&style=for-the-badge&logo=github&logoColor=white&label=CI" alt="CI"></a>
+  <a href="go.mod"><img src="https://img.shields.io/github/go-mod/go-version/terra-plus/terraplus?logo=go&logoColor=white&label=Go&color=00ADD8&style=for-the-badge" alt="Go version"></a>
+  <img src="https://img.shields.io/badge/Terraform-1.17.3%20tested-844FBA?logo=terraform&logoColor=white&style=for-the-badge" alt="Tested with Terraform 1.17.3">
+  <img src="https://img.shields.io/badge/platform-Linux%20%7C%20macOS-334155?style=for-the-badge" alt="Runs on Linux and macOS">
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-Apache--2.0-0284C7?style=for-the-badge" alt="License: Apache 2.0"></a>
 </p>
 
 Pick a provider, pick the resources, fill in the fields. `terraplus` writes plain Terraform code and validates it before
