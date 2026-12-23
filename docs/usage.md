@@ -14,6 +14,22 @@ terraplus explain kubernetes_deployment_v1 spec.template
 
 The second argument of `explain` opens nested blocks. `--data` picks the data source when a resource has the same name.
 
+## Coding agents
+
+`terraplus mcp` is a [Model Context Protocol](https://modelcontextprotocol.io/) server with `search` and `explain`, so an
+agent reads the fields of the provider version you installed instead of recalling them. It serves only the module in
+`--chdir` and never writes files. Most clients take a configuration like this:
+
+```json
+{
+  "mcpServers": {
+    "terraplus": { "command": "terraplus", "args": ["mcp", "--chdir", "infra"] }
+  }
+}
+```
+
+Run `terraform init` in the module first. For more than one module, add one server for each, with different names.
+
 ## Scripts
 
 With complete arguments nothing is asked, and files are created only with `--write`:

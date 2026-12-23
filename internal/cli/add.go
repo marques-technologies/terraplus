@@ -121,7 +121,7 @@ func (a *app) pickType(cmd *cobra.Command) (string, error) {
 	var options []ui.Option
 	for _, e := range ix.Resources() {
 		if !e.Block.Deprecated {
-			options = append(options, ui.Option{Value: e.Type, Detail: shortSource(e.Source)})
+			options = append(options, ui.Option{Value: e.Type, Detail: module.ShortSource(e.Source)})
 		}
 	}
 	if len(options) == 0 {
@@ -237,5 +237,3 @@ func (a *app) preview(p *proposal.Proposal, create bool) {
 		fmt.Fprintf(w, "\nNote: this directory has no provider %q block. Check where its configuration comes from.\n", p.MissingProvider)
 	}
 }
-
-func shortSource(s string) string { return strings.TrimPrefix(s, module.Registry) }

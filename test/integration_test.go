@@ -12,6 +12,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/modelcontextprotocol/go-sdk/mcp"
 	"github.com/terra-plus/terraplus/internal/testutil"
 )
 
@@ -38,6 +39,23 @@ func binary(t *testing.T) string {
 	bin := filepath.Join(t.TempDir(), "terraplus")
 	must(t, "..", "go", "build", "-o", bin, "./cmd/terraplus")
 	return bin
+}
+
+// checkMCP looks a type up through the MCP server, started as a client would.
+func checkMCP(t *testing.T, dir, bin string) {
+	t.Helper()
+	client := mcp.NewClient(&mcp.Implementation{Name: "test", Version: "1"}, nil)
+	session, err := client.Connect(t.Context(), &mcp.CommandTransport{Command: exec.Command(bin, "mcp", "--chdir", dir)}, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	r, err := session.CallTool(t.Context(), &mcp.CallToolParams{Name: "explain", Arguments: map[string]any{"type": "kubernetes_namespace_v1"}})
+	if err != nil || r.IsError || !strings.Contains(r.Content[0].(*mcp.TextContent).Text, "hashicorp/kubernetes 3.6.0") {
+		t.Errorf("explain: %v, %+v", err, r)
+	}
+	if err := session.Close(); err != nil {
+		t.Errorf("the server did not stop cleanly: %v", err)
+	}
 }
 
 // Resources without a recipe, straight from the schema: blocks, nested objects, types
@@ -76,6 +94,7 @@ func TestKubernetesFlow(t *testing.T) {
 		t.Errorf("search:\n%s", out)
 	}
 	must(t, dir, bin, "explain", "kubernetes_deployment_v1", "spec.template")
+	checkMCP(t, dir, bin)
 	must(t, dir, bin, namespace...)
 	if !maps.Equal(before, testutil.Snapshot(t, dir)) {
 		t.Error("a lookup or preview changed the module")
