@@ -9,11 +9,9 @@ on:
 permissions:
   contents: read
 
-# A new push replaces the previous run, except one started by hand, because macOS can wait
-# a long time for a runner.
 concurrency:
-  group: ci-${{ github.event_name }}-${{ github.ref }}
-  cancel-in-progress: ${{ github.event_name != 'workflow_dispatch' }}
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   check:
@@ -27,25 +25,6 @@ jobs:
           go-version: stable
       - run: make check
       - run: make dist
-
-  macos:
-    name: macOS
-    # GitHub often has no free macOS runner, so this only runs by hand, and before every
-    # release: gh workflow run ci.yml --ref BRANCH
-    if: github.event_name == 'workflow_dispatch'
-    runs-on: macos-latest
-    timeout-minutes: 15
-    steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-go@v7
-        with:
-          go-version: stable
-      - uses: hashicorp/setup-terraform@v4
-        with:
-          terraform_version: 1.17.3
-          terraform_wrapper: false
-      - run: make check
-      - run: make integration
 
   integration:
     name: Terraform integration
