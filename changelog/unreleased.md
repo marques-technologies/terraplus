@@ -2,10 +2,9 @@
 
 ### 🚀 Updates
 
-- `search`: find resources and data sources by a fragment of the type.
-- `explain`: fields of a type for the provider version locked in the module, required ones first, with a path to open
-  deeper blocks and `--data` for data sources.
-- `add kubernetes_namespace_v1` and `add kubernetes_config_map_v1`: preview with conflict detection across the module. A
-  ConfigMap can refer to a namespace of the same module.
-- `new`: first files of a module for `hashicorp/kubernetes`.
-- `--write` on `add` and `new`: creates new files only, and cancels if the module changed since it was read.
+- `new`: guided creation of a module, with providers and versions from the Terraform Registry, resource selection, forms
+  with field documentation, and `terraform validate` before writing. With arguments, it works in scripts.
+- `add`: adds a resource of any installed provider, from its schema, guided or with `--set` and `--expr`. Detects
+  conflicts and undeclared references, and never changes existing files.
+- Recipes for Kubernetes Namespace, ConfigMap, Deployment and Service.
+- `search` and `explain`: find resources and data sources, and read their fields for the version locked in the module.

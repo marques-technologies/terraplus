@@ -14,10 +14,23 @@ The scope comes from the [specification](docs/product/spec.md).
 - [x] `add kubernetes_config_map_v1` with `--namespace-ref` and `--entry`
 - [x] `new`
 
+## Stage 3: any provider, guided (done)
+
+- [x] `add` for any resource, from the provider schema
+- [x] Guided `new`: Registry, versions, resources, forms, validation
+- [x] Kubernetes Deployment and Service recipes
+- [x] Checked with real schemas of `aws`, `cloudflare`, `helm`, `random` and `kubernetes`
+
 ## Before the first release
 
-- [ ] Manual plan check on a disposable cluster
+- [ ] Manual plan check on a disposable Kubernetes cluster, which needs no paid account
 - [ ] Binaries for download
+
+## Next
+
+- [ ] MCP server with the same rules as the CLI
+- [ ] Data sources, `count`, `for_each`
+- [ ] Schema cache, for large providers such as `hashicorp/aws`
 
 ## Optional
 
@@ -26,4 +39,4 @@ The scope comes from the [specification](docs/product/spec.md).
 
 ## Out of scope for the first version
 
-Other providers for generation, state migration, import, credentials, automatic updates, cluster creation, telemetry.
+State migration, import, credentials, automatic updates, cluster creation, telemetry.

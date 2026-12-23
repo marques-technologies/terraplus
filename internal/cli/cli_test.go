@@ -1,7 +1,6 @@
 package cli
 
 import (
-	"bufio"
 	"bytes"
 	"context"
 	"maps"
@@ -13,6 +12,8 @@ import (
 	"github.com/marques-technologies/terraplus/internal/exit"
 	"github.com/marques-technologies/terraplus/internal/schema"
 	"github.com/marques-technologies/terraplus/internal/testutil"
+	"github.com/marques-technologies/terraplus/internal/text"
+	"github.com/marques-technologies/terraplus/internal/ui/uitest"
 )
 
 type result struct {
@@ -20,8 +21,9 @@ type result struct {
 	out, stderr string
 }
 
-// run executes a command that must not write, and fails the test if any module file changed.
-func run(t *testing.T, dir string, answers *string, args ...string) result {
+// run executes a command that must not write, and fails the test if any module file
+// changed.
+func run(t *testing.T, dir string, answers uitest.Script, args ...string) result {
 	t.Helper()
 	before := testutil.Snapshot(t, dir)
 	r := execute(dir, answers, testutil.Runner, args...)
@@ -31,14 +33,23 @@ func run(t *testing.T, dir string, answers *string, args ...string) result {
 	return r
 }
 
-func execute(dir string, answers *string, runner schema.Runner, args ...string) result {
+// execute runs a command. With answers, it behaves as in an interactive terminal.
+func execute(dir string, answers uitest.Script, runner schema.Runner, args ...string) result {
 	var out, stderr bytes.Buffer
-	a := &app{in: bufio.NewReader(strings.NewReader("")), out: &out, err: &stderr, run: runner}
+	a := &app{out: &out, err: &stderr, run: runner}
 	if answers != nil {
-		a.in, a.interactive = bufio.NewReader(strings.NewReader(*answers)), true
+		a.ui = &uitest.UI{Script: answers, Log: &out}
 	}
 	code := a.execute(context.Background(), append([]string{"--chdir", dir}, args...))
 	return result{code, out.String(), stderr.String()}
+}
+
+// expectError is expect for commands that asked something before failing.
+func (r result) expectError(t *testing.T, code int, want string) {
+	t.Helper()
+	if r.code != code || !strings.Contains(r.stderr, want) {
+		t.Errorf("result = %+v", r)
+	}
 }
 
 func (r result) expect(t *testing.T, code int, want ...string) {
@@ -88,7 +99,7 @@ func TestExplain(t *testing.T) {
 	run(t, dir, nil, "explain", "kubernetes_namespace_v1").expect(t, exit.OK,
 		"hashicorp/kubernetes 3.6.0", "TERRAPLUS NOTES", "PROVIDER SCHEMA",
 		"annotations: map(string)", "name: string [computed if omitted]",
-		"Computed only (not configurable)", noDescription, "explain --data")
+		"Computed only (not configurable)", text.NoDescription, "explain --data")
 	run(t, dir, nil, "explain", "--data", "kubernetes_namespace_v1").expect(t, exit.OK, "data source ·")
 	run(t, dir, nil, "explain", "kubernetes_all_namespaces").expect(t, exit.OK, "data source ·")
 	run(t, dir, nil, "explain", "kubernetes_config_map_v1").expect(t, exit.OK, "metadata { } block, exactly 1")
@@ -147,10 +158,10 @@ func TestAddRefusals(t *testing.T) {
 		{"broken syntax", testutil.Files{"bad.tf": "resource {"}, nil, exit.Failure, "bad.tf:1"},
 		{"JSON configuration", testutil.Files{"x.tf.json": "{}"}, nil, exit.Failure, "x.tf.json"},
 		{"override file", testutil.Files{"override.tf": "# x\n"}, nil, exit.Failure, "override.tf"},
-		{"aliased provider", testutil.Files{"b.tf": "provider \"kubernetes\" {\n  alias = \"b\"\n}\n"}, nil, exit.Failure, "aliased"},
+		{"aliased provider without a default", testutil.Files{"providers.tf": "", "b.tf": "provider \"kubernetes\" {\n  alias = \"b\"\n}\n"}, nil, exit.Failure, "aliased"},
 		{"two default providers", testutil.Files{"b.tf": "provider \"kubernetes\" {}\n"}, nil, exit.Failure, "duplicate default"},
 		{"no requirement", testutil.Files{"terraform.tf": ""}, nil, exit.Failure, "Suggestion"},
-		{"other source", testutil.Files{"terraform.tf": strings.Replace(testutil.Terraform, "hashicorp/", "acme/", 1)}, nil, exit.Failure, "acme/kubernetes"},
+		{"other source", testutil.Files{"terraform.tf": strings.Replace(testutil.Terraform, "hashicorp/", "acme/", 1)}, nil, exit.Usage, "does not exist as a resource in acme/kubernetes"},
 		{"not initialized", testutil.Files{".terraform.lock.hcl": ""}, nil, exit.Failure, "terraform init"},
 		{"untested version", testutil.Files{".terraform.lock.hcl": testutil.Lock("3.5.0")}, nil, exit.Failure, "module uses 3.5.0"},
 	}
@@ -172,23 +183,15 @@ func TestBrokenSymlinkStopsPreview(t *testing.T) {
 func TestMissingArguments(t *testing.T) {
 	dir := testutil.Module(t, nil)
 	run(t, dir, nil, "add", "kubernetes_namespace_v1").expect(t, exit.Usage, "--label, --name")
-	run(t, dir, nil, "add", "kubernetes_secret_v1").expect(t, exit.Usage, "no recipe")
+	run(t, dir, nil, "add").expect(t, exit.Usage, "TYPE")
+	run(t, dir, nil, "add", "kubernetes_nope").expect(t, exit.Usage, "does not exist as a resource")
 	run(t, dir, nil, "search").expect(t, exit.Usage, "FRAGMENT")
 	run(t, dir, nil, "search", "x", "--nope").expect(t, exit.Usage, "unknown flag")
 	run(t, dir, nil, "nope").expect(t, exit.Usage, "unknown command")
 }
 
-func TestInteractive(t *testing.T) {
-	dir := testutil.Module(t, nil)
-	answers := "1bad\napp\ncustor-dev\n"
-	run(t, dir, &answers, "add", "kubernetes_namespace_v1").expect(t, exit.OK, "invalid label", block)
-
-	canceled := "app\n"
-	run(t, dir, &canceled, "add", "kubernetes_namespace_v1").expect(t, exit.Failure, "canceled")
-}
-
 func TestCleanDropsTerminalEscapes(t *testing.T) {
-	if got := describe("a\x1b[31m\n  b"); got != "a[31m b" {
+	if got := text.Describe("a\x1b[31m\n  b"); got != "a[31m b" {
 		t.Errorf("describe = %q", got)
 	}
 }

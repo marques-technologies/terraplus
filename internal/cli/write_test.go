@@ -112,7 +112,7 @@ func TestWriteRefusesSymlinks(t *testing.T) {
 	if r.code != exit.Usage || !strings.Contains(r.stderr, dir) {
 		t.Errorf("add through a link = %+v", r)
 	}
-	run(t, dir, nil, "new", filepath.Join(link, "infra"), "--version", "3.6.0", "--context", "c", "--write").
+	run(t, dir, nil, "new", filepath.Join(link, "infra"), "--provider", "hashicorp/kubernetes@3.6.0", "--context", "c", "--write").
 		expect(t, exit.Usage, "symbolic link")
 }
 
@@ -143,19 +143,9 @@ func TestConfigMapRefusals(t *testing.T) {
 	}
 }
 
-func TestConfigMapInteractive(t *testing.T) {
-	dir := testutil.Module(t, testutil.Files{"main.tf": block})
-	answers := "config\napp-config\nnope\napp\nLOG_LEVEL=info\nLOG_LEVEL=x\n\n"
-	run(t, dir, &answers, "add", "kubernetes_config_map_v1").expect(t, exit.OK, "not in the list", "already given", configMapBlock)
-
-	// Complete arguments never ask, even in a terminal.
-	none := ""
-	run(t, dir, &none, configMap...).expect(t, exit.OK)
-}
-
 func TestNew(t *testing.T) {
 	parent := testutil.Dir(t)
-	args := []string{"new", "infra", "--version", "3.6.0", "--context", "kind-dev"}
+	args := []string{"new", "infra", "--provider", "hashicorp/kubernetes", "--version", "3.6.0", "--context", "kind-dev"}
 	run(t, parent, nil, args...).expect(t, exit.OK, "Nothing was written", testutil.Terraform, testutil.Provider, "*.tfstate")
 	if _, err := os.Stat(filepath.Join(parent, "infra")); err == nil {
 		t.Fatal("the preview created the directory")
@@ -170,18 +160,46 @@ func TestNew(t *testing.T) {
 		t.Error("the lock file must not be ignored")
 	}
 	run(t, parent, nil, append(args, "--write")...).expect(t, exit.Conflict, "not empty")
+
+	run(t, parent, nil, "new", "x", "--provider", "hashicorp/random@3.9.1", "--provider", "hashicorp/aws@6.75.0").
+		expect(t, exit.OK, "provider \"aws\" {", "provider \"random\" {", "has no settings yet")
 }
 
 func TestNewRefusals(t *testing.T) {
 	parent := testutil.Dir(t)
-	run(t, parent, nil, "new", "x").expect(t, exit.Usage, "--version, --context")
-	run(t, parent, nil, "new", "x", "--version", "~> 3.0", "--context", "c").expect(t, exit.Usage, "exact one")
-	run(t, parent, nil, "new", "x", "--version", "3.6.0", "--context", "").expect(t, exit.Usage, "invalid context")
-	run(t, parent, nil, "new", "x", "--version", "3.6.0", "--context", "c", "--provider", "hashicorp/aws").expect(t, exit.Usage, "not supported")
-	run(t, parent, nil, "new", "a/b", "--version", "3.6.0", "--context", "c").expect(t, exit.OK)
-	r := execute(parent, nil, testutil.Runner, "new", "a/b", "--version", "3.6.0", "--context", "c", "--write")
+	for _, tt := range []struct {
+		args []string
+		code int
+		want string
+	}{
+		{nil, exit.Usage, "--provider SOURCE@VERSION"},
+		{[]string{"--provider", "hashicorp/kubernetes"}, exit.Usage, "a version for hashicorp/kubernetes, --context"},
+		{[]string{"--provider", "aws@1.0.0"}, exit.Usage, "namespace/name"},
+		{[]string{"--provider", "a/b@~> 3.0"}, exit.Usage, "exact one"},
+		{[]string{"--provider", "a/b@1.0.0", "--provider", "c/b@1.0.0"}, exit.Usage, "both be called"},
+		{[]string{"--provider", "a/b@1.0.0", "--version", "1.0.0"}, exit.Usage, "--version goes with"},
+		{[]string{"--provider", "a/b@1.0.0", "--context", "x"}, exit.Usage, "only apply to"},
+		{[]string{"--provider", "hashicorp/kubernetes@3.6.0", "--context", ""}, exit.Usage, "invalid context"},
+	} {
+		run(t, parent, nil, append([]string{"new", "x"}, tt.args...)...).expect(t, tt.code, tt.want)
+	}
+	r := execute(parent, nil, testutil.Runner, "new", "a/b", "--provider", "a/b@1.0.0", "--write")
 	if r.code != exit.Failure {
 		t.Errorf("missing parent = %+v", r)
 	}
-	run(t, parent, nil, "new", "y", "--version", "3.5.0", "--context", "c").expect(t, exit.OK, "only generates for version 3.6.0")
+}
+
+func TestDeploymentAndService(t *testing.T) {
+	dir := testutil.Module(t, testutil.Files{"main.tf": block})
+	execute(dir, nil, testutil.Runner, "add", "kubernetes_deployment_v1", "--label", "api", "--name", "custor-api", "--image", "custor/api:1.0.0",
+		"--replicas", "3", "--container-port", "8080", "--namespace-ref", "app", "--write").
+		expect(t, exit.OK, "Created deployments.tf", "replicas = 3", "container_port = 8080", `app = "custor-api"`)
+	run(t, dir, nil, "add", "kubernetes_service_v1", "--label", "api", "--name", "custor-api", "--deployment-ref", "api", "--target-port", "8080").
+		expect(t, exit.OK, "kubernetes_deployment_v1.api.spec[0].selector[0].match_labels", "port        = 80", "target_port = 8080", `"ClusterIP"`)
+	run(t, dir, nil, "add", "kubernetes_service_v1", "--label", "api", "--name", "x", "--deployment-ref", "nope").
+		expect(t, exit.Usage, "can be used: api")
+	run(t, dir, nil, "add", "kubernetes_deployment_v1", "--label", "x", "--name", "x", "--image", "a b").
+		expect(t, exit.Usage, "invalid image")
+	run(t, dir, nil, "add", "kubernetes_deployment_v1", "--label", "x", "--name", "x", "--image", "a", "--container-port", "70000").
+		expect(t, exit.Usage, "1 to 65535")
 }

@@ -1,5 +1,8 @@
 # Terraform assistant for the terminal
 
+> Decision [0004](../decisions/0004-any-provider-and-guided-interface.md) replaced parts of this document: generation works for
+> any provider, and `new` is guided.
+
 **Proposal v0.2 · December 22, 2026 · Under validation**
 
 English translation of the original Portuguese proposal, with the placeholder name `tfkit` replaced by `terraplus`.

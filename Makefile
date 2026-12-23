@@ -1,5 +1,7 @@
 SHELL := /bin/bash
 BIN := bin/terraplus
+# Providers downloaded by the integration test, kept between runs.
+PLUGIN_CACHE ?= $(HOME)/.cache/terraplus-test/plugins
 
 .DEFAULT_GOAL := help
 .PHONY: help setup build fmt test integration check clean
@@ -20,7 +22,8 @@ test: ## Run the unit tests (no Terraform needed)
 	go test ./...
 
 integration: ## Run against a real Terraform and provider (needs terraform in PATH and network)
-	go test -count=1 -tags integration ./test
+	@mkdir -p "$(PLUGIN_CACHE)"
+	TF_PLUGIN_CACHE_DIR="$(PLUGIN_CACHE)" TF_PLUGIN_CACHE_MAY_BREAK_DEPENDENCY_LOCK_FILE=1 go test -count=1 -tags integration ./test
 
 check: ## What CI runs, except the integration test
 	@files=$$(gofmt -l cmd internal test); if [ -n "$$files" ]; then echo "not formatted:"; echo "$$files"; exit 1; fi

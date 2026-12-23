@@ -5,6 +5,7 @@ import (
 
 	"github.com/hashicorp/hcl/v2"
 	"github.com/hashicorp/hcl/v2/hclsyntax"
+	"github.com/hashicorp/hcl/v2/hclwrite"
 )
 
 // Every value must come back unchanged when the generated HCL is evaluated.
@@ -21,18 +22,21 @@ func TestEntriesAreData(t *testing.T) {
 		"1":        "number",
 		"UNICODE":  "ação 🚀",
 	}
-	c := ConfigMap{Label: "x", Name: "x"}
+	c := Fixed{Kind: ConfigMapType, Values: map[string]string{"label": "x", "name": "x"}}
 	for k, v := range want {
 		c.Entries = append(c.Entries, Entry{k, v})
 	}
 	if err := c.Validate(); err != nil {
 		t.Fatal(err)
 	}
-	f, diags := hclsyntax.ParseConfig(c.HCL(), "x.tf", hcl.InitialPos)
+	body := hclwrite.NewEmptyFile()
+	find(ConfigMapType).write(c, body.Body())
+	src := body.Bytes()
+	f, diags := hclsyntax.ParseConfig(src, "x.tf", hcl.InitialPos)
 	if diags.HasErrors() {
-		t.Fatalf("%v\n%s", diags, c.HCL())
+		t.Fatalf("%v\n%s", diags, src)
 	}
-	v, diags := f.Body.(*hclsyntax.Body).Blocks[0].Body.Attributes["data"].Expr.Value(nil)
+	v, diags := f.Body.(*hclsyntax.Body).Attributes["data"].Expr.Value(nil)
 	if diags.HasErrors() {
 		t.Fatal(diags)
 	}
